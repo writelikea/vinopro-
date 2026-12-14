@@ -608,7 +608,7 @@
                   id="prompt"
                   rows="2"
                   aria-label="הודעה"
-                  placeholder="בקש לבנות אתר, לקבוע תורים, ליצור תמונה או לשאול שאלה..."
+                  placeholder="בקש לבנות אתר, לקבוע תורים, לשנות צבעים או ליצור תמונה..."
                 ></textarea>
                 <div class="row between">
                   <div class="row">
@@ -679,11 +679,11 @@
         };
 
         const MODELS = {
-          sonnet: { tier: "vino", engines: ["openai", "mistral", "llama"], hint: "ענה בצורה ברורה ומסודרת." },
-          haiku: { tier: "vino", engines: ["mistral", "openai", "llama"], hint: "ענה קצר ומהיר." },
-          fable: { tier: "vino", engines: ["openai", "llama", "mistral"], hint: "ענה באופן יצירתי." },
-          opus: { tier: "code", engines: ["openai", "mistral"], hint: "ספק קוד נקי ומלא." },
-          mythos: { tier: "pro", engines: ["openai", "mistral"], hint: "פרק משימות לשלבים ברורים." }
+          sonnet: { tier: "vino", style: "מאוזן" },
+          haiku: { tier: "vino", style: "קצר וישיר" },
+          fable: { tier: "vino", style: "יצירתי" },
+          opus: { tier: "code", style: "קוד" },
+          mythos: { tier: "pro", style: "מחקר" }
         };
 
         let store = {
@@ -694,25 +694,25 @@
           activeChatId: null,
           activeProjId: null,
           siteHtml: "",
+          lastSiteTopic: "",
           previewHidden: false,
           lang: "he",
           theme: "light"
         };
 
         try {
-          const saved = JSON.parse(localStorage.getItem("vino_ai_v5") || "null");
+          const saved = JSON.parse(localStorage.getItem("vino_ai_stable_v1") || "null");
           if (saved) store = { ...store, ...saved };
         } catch (_) {}
 
         function save() {
           try {
-            localStorage.setItem("vino_ai_v5", JSON.stringify(store));
+            localStorage.setItem("vino_ai_stable_v1", JSON.stringify(store));
           } catch (_) {}
         }
 
         const $ = (id) => document.getElementById(id);
         let attached = null;
-        let busy = false;
 
         function esc(s) {
           return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({
@@ -836,14 +836,17 @@
           cv.height = 440;
           const ctx = cv.getContext("2d");
           if (!ctx) return "";
-          ctx.fillStyle = "#1c1917";
+          const g = ctx.createLinearGradient(0, 0, 760, 440);
+          g.addColorStop(0, "#1c1917");
+          g.addColorStop(1, "#431407");
+          ctx.fillStyle = g;
           ctx.fillRect(0, 0, 760, 440);
           ctx.fillStyle = "#faf9f6";
           ctx.font = "bold 24px Heebo, sans-serif";
           ctx.textAlign = "right";
-          ctx.fillText("Vino AI", 720, 80);
+          ctx.fillText("Vino AI · תמונה", 720, 80);
           ctx.font = "19px Heebo, sans-serif";
-          ctx.fillStyle = "#e5e2dc";
+          ctx.fillStyle = "#fed7aa";
           const lines = String(label || "").match(/.{1,38}/g) || ["תמונה"];
           lines.slice(0, 4).forEach((ln, i) => ctx.fillText(ln, 720, 135 + i * 32));
           return cv.toDataURL("image/png");
@@ -857,12 +860,12 @@
             box.innerHTML = `
               <div class="welcome">
                 <h1>שלום, ${esc(store.user.name)}</h1>
-                <p>בחר דוגמה או כתוב בקשה לבניית אתר, תמונה או תשובה.</p>
+                <p>בחר דוגמה או כתוב בקשה לבניית אתר, קביעת תורים, שינוי צבעים או תמונה.</p>
                 <div class="cards">
-                  <button type="button" class="card-q" data-q="בנה אתר לספרות וקביעת תורים אונליין">אתר לספרות וקביעת תורים</button>
+                  <button type="button" class="card-q" data-q="בנה אתר לקביעת תורים של מספרה BARBARDANIELSHOP">אתר למספרה BARBARDANIELSHOP</button>
+                  <button type="button" class="card-q" data-q="תעשה את זה צבעוני ויפה">הפוך את האתר לצבעוני</button>
                   <button type="button" class="card-q" data-q="בנה מחשבון אחוזים והנחות נקי">מחשבון אחוזים והנחות</button>
                   <button type="button" class="card-q" data-q="צור תמונה של מספרה מודרנית ומעוצבת">צור תמונה של מספרה</button>
-                  <button type="button" class="card-q" data-q="בנה אתר למסעדת המבורגרים עם תפריט">אתר למסעדת המבורגרים</button>
                 </div>
               </div>`;
             box.querySelectorAll(".card-q").forEach((b) => {
@@ -896,7 +899,7 @@
               let tries = 0;
               img.onerror = () => {
                 tries++;
-                if (tries <= 2 && m.imgPrompt) {
+                if (tries <= 1 && m.imgPrompt) {
                   img.src =
                     "https://image.pollinations.ai/prompt/" +
                     encodeURIComponent(m.imgPrompt) +
@@ -925,76 +928,26 @@
           box.scrollTop = box.scrollHeight;
         }
 
-        async function callAI(messages, engines) {
-          const list = engines && engines.length ? engines : ["openai", "mistral", "llama"];
-          let lastErr = null;
-
-          /* ניסיון 1: Pollinations */
-          for (const model of list) {
-            try {
-              const ac = new AbortController();
-              const timer = setTimeout(() => ac.abort(), 9000);
-              const res = await fetch("https://text.pollinations.ai/", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                signal: ac.signal,
-                body: JSON.stringify({ messages, model })
-              });
-              clearTimeout(timer);
-              if (!res.ok) throw new Error("HTTP " + res.status);
-              const txt = (await res.text()).trim();
-              if (txt && txt.length > 2 && !/payment required|402/i.test(txt)) return txt;
-            } catch (e) {
-              lastErr = e;
-            }
-          }
-
-          /* ניסיון 2: OpenRouter מודלים חינמיים */
-          const freeModels = [
-            "meta-llama/llama-3.3-70b-instruct:free",
-            "mistralai/mistral-small-3.1-24b-instruct:free",
-            "google/gemma-3-27b-it:free"
-          ];
-          for (const fm of freeModels) {
-            try {
-              const ac = new AbortController();
-              const timer = setTimeout(() => ac.abort(), 9000);
-              const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                signal: ac.signal,
-                body: JSON.stringify({ model: fm, messages })
-              });
-              clearTimeout(timer);
-              if (!res.ok) throw new Error("OpenRouter HTTP " + res.status);
-              const data = await res.json();
-              const txt = data?.choices?.[0]?.message?.content?.trim();
-              if (txt && txt.length > 2) return txt;
-            } catch (e) {
-              lastErr = e;
-            }
-          }
-
-          throw lastErr || new Error("שירות ה-AI החיצוני לא זמין כרגע");
-        }
-
-        /* מחולל אתרים חכם ומותאם לתחום */
-        function buildSite(userRequest) {
+        function buildSite(userRequest, colorful = false) {
           const req = String(userRequest || "").trim();
-          const isBarber = /ספר|תספורת|מספרה|זקן|פן|תורים|תור/i.test(req);
-          const isFood = /מסעדה|אוכל|קפה|פיצה|המבורגר|שף|מאפייה|סושי/i.test(req);
+          const brandMatch = req.match(/\b[A-Z0-9]{5,24}\b/);
+          const isBarber = /ספר|תספורת|מספרה|זקן|פן|תורים|תור|barber/i.test(req);
           const isCalc = /מחשבון|חישוב|ריבית|אחוזים|תקציב|מחיר/i.test(req);
 
-          const title = isBarber
-            ? "סטודיו לתספורת וקביעת תורים"
-            : isFood
-              ? "תפריט והזמנות"
+          const title = brandMatch
+            ? `${brandMatch[0]} — תספורות וקביעת תורים`
+            : isBarber
+              ? "סטודיו לתספורת וקביעת תורים"
               : isCalc
                 ? "מחשבון חכם"
                 : req
                     .replace(/^(בנה|תיבנה|צור|תיצור|תעצב|עצב|תתחיל|לי|אתר|דף נחיתה|חנות|מחשבון)\s+/gi, "")
                     .trim()
                     .slice(0, 48) || "האתר שלי";
+
+          const pageBg = colorful ? "linear-gradient(135deg,#fff1f2 0%,#fef3c7 50%,#e0f2fe 100%)" : "#faf9f6";
+          const accent = colorful ? "#7c3aed" : "#c96442";
+          const accent2 = colorful ? "#0ea5e9" : "#b35535";
 
           let innerSection = "";
           let extraScript = "";
@@ -1080,26 +1033,26 @@
   <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
   <style>
     *{box-sizing:border-box;margin:0;padding:0}
-    body{font-family:Heebo,system-ui,sans-serif;background:#faf9f6;color:#1c1917;line-height:1.65}
+    body{font-family:Heebo,system-ui,sans-serif;background:${pageBg};color:#1c1917;line-height:1.65;min-height:100vh}
     header{background:#ffffff;border-bottom:1px solid #e5e2dc;padding:14px 20px}
     nav{max-width:980px;margin:0 auto;display:flex;justify-content:space-between;align-items:center}
     nav a{color:#57534e;text-decoration:none;font-weight:600;margin-inline-start:16px}
     main{max-width:980px;margin:0 auto;padding:26px 20px 48px;display:grid;gap:20px}
-    .hero,.box{background:#ffffff;border:1px solid #e5e2dc;border-radius:14px;padding:22px}
-    .hero h1{font-size:clamp(1.65rem,4vw,2.3rem);font-weight:700;margin-bottom:6px}
+    .hero,.box{background:#ffffff;border:1px solid #e5e2dc;border-radius:14px;padding:22px;box-shadow:0 4px 16px rgba(0,0,0,.04)}
+    .hero h1{font-size:clamp(1.65rem,4vw,2.3rem);font-weight:800;margin-bottom:6px;color:${accent}}
     .hero p,.subcard p{color:#57534e;font-size:.92rem}
     .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:12px}
     .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
     .subcard{background:#faf9f6;border:1px solid #e5e2dc;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px}
-    .subcard strong{color:#c96442;font-size:1.05rem;margin-top:auto}
+    .subcard strong{color:${accent2};font-size:1.05rem;margin-top:auto}
     label{display:block;font-weight:600;margin-top:10px;font-size:.9rem}
-    input,select,textarea{width:100%;padding:10px;margin-top:4px;border-radius:9px;border:1px solid #d6d3cd;background:#faf9f6;font:inherit}
-    .btn-s{margin-top:14px;background:#c96442;color:#fff;border:0;border-radius:9px;padding:10px 20px;font-weight:600;cursor:pointer}
-    .res{margin-top:10px;font-weight:700;color:#c96442}
+    input,select,textarea{width:100%;padding:10px;margin-top:4px;border-radius:9px;border:1px solid #d6d3cd;background:#ffffff;font:inherit}
+    .btn-s{margin-top:14px;background:${accent};color:#fff;border:0;border-radius:9px;padding:10px 20px;font-weight:600;cursor:pointer}
+    .res{margin-top:10px;font-weight:700;color:${accent}}
     .chk{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:.86rem;color:#57534e}
     .chk input{width:auto;margin:0}
     footer{background:#f3f1ec;border-top:1px solid #e5e2dc;padding:18px 20px;text-align:center;font-size:.82rem;color:#57534e}
-    footer button{background:none;border:0;color:#c96442;text-decoration:underline;cursor:pointer;margin:0 8px;font:inherit}
+    footer button{background:none;border:0;color:${accent};text-decoration:underline;cursor:pointer;margin:0 8px;font:inherit}
   </style>
 </head>
 <body>
@@ -1115,7 +1068,7 @@
         <label>הודעה<textarea rows="3" required></textarea></label>
         <label class="chk"><input type="checkbox"><span>אישור קבלת עדכונים (לא חובה, חוק התקשורת)</span></label>
         <button type="submit" class="btn-s">שלח</button>
-        <p id="done" role="status" style="margin-top:8px;font-weight:700;color:#c96442"></p>
+        <p id="done" role="status" style="margin-top:8px;font-weight:700;color:${accent}"></p>
       </form>
     </section>
   </main>
@@ -1132,20 +1085,27 @@
 </html>`;
         }
 
-        function extractHtml(raw) {
-          if (!raw) return null;
-          let h = raw.replace(/^```[a-z]*\s*/i, "").replace(/\s*```$/, "").trim();
-          const s = h.search(/<!doctype\s+html|<html/i);
-          const e = h.lastIndexOf("</html>");
-          if (s >= 0 && e > s) h = h.slice(s, e + 7);
-          if (/<html[\s>]/i.test(h) && /<\/html>/i.test(h) && h.length > 700 && !/<script[^>]*src=/i.test(h)) {
-            return h;
+        function localAssistantReply(q, proj) {
+          const clean = q.trim();
+          const lines = [];
+          if (proj && proj.instructions) {
+            lines.push(`לפי הוראות הפרויקט (${proj.name}):`);
           }
-          return null;
+          if (/קוד|html|css|js|פונקציה|באג/i.test(clean)) {
+            lines.push(
+              "כדי לשמור על קוד יציב ללא שגיאות:\n1. ודא שכל תגית או סוגריים נסגרים כראוי.\n2. בדוק ערכים ריקים או שגויים לפני חישוב.\n3. השתמש בתצוגה המקדימה ובכפתור 'קוד' כדי לבדוק שינויים מיד."
+            );
+          } else {
+            lines.push(`קיבלתי את הבקשה: "${clean.slice(0, 120)}".`);
+            lines.push("אם תרצה שאבנה עמוד, טופס, מחשבון או דף תורים — כתוב 'בנה אתר...' והתוצאה תופיע מיד בתצוגה המקדימה.");
+          }
+          if (store.memory) {
+            lines.push("זיכרון שמור פעיל.");
+          }
+          return lines.join("\n\n");
         }
 
-        async function send(regenerate = false) {
-          if (busy) return;
+        function send(regenerate = false) {
           const mCfg = MODELS[$("modelSel").value] || MODELS.sonnet;
           const plan = PLANS[store.user.plan] || PLANS.vino;
 
@@ -1177,86 +1137,55 @@
 
           const q = c.messages[c.messages.length - 1]?.content || "";
           const wantsImg = /^(צור|תיצור|צייר|תצייר|תמונה\s+של|generate\s+image)/i.test(q);
-          const wantsSite = /בנה|תיבנה|צור|תיצור|תעצב|עצב|תתחיל|אתר|דף\s*נחיתה|מחשבון|חנות|תורים|html/i.test(q);
+          const isStyleTweak = /צבעוני|צבעים|תשנה\s+צבע|תעשה\s+את\s+זה\s+צבעוני|עיצוב\s+אחר/i.test(q);
+          const wantsSite =
+            isStyleTweak ||
+            /בנה|תיבנה|צור|תיצור|תעצב|עצב|תתחיל|אתר|דף\s*נחיתה|מחשבון|חנות|תורים|html/i.test(q);
 
-          c.messages.push({ role: "assistant", content: wantsImg ? "מכין תמונה..." : wantsSite ? "בונה את האתר..." : "חושב..." });
-          busy = true;
+          if (!wantsImg && !isStyleTweak) {
+            store.lastSiteTopic = q;
+          }
+
+          if (wantsImg) {
+            const desc = q.replace(/^(צור|תיצור|צייר|תצייר)\s*(לי\s*)?(תמונה\s*(של\s*)?)?|תמונה\s+של/i, "").trim() || "modern studio";
+            const imgUrl = fallbackImage(desc);
+            c.messages.push({
+              role: "assistant",
+              content: "תמונה מוכנה עבור: " + desc,
+              imgUrl,
+              imgPrompt: desc
+            });
+            save();
+            renderChats();
+            renderMsgs();
+            return;
+          }
+
+          if (wantsSite) {
+            const topicForSite = isStyleTweak && store.lastSiteTopic ? store.lastSiteTopic : q;
+            store.siteHtml = buildSite(topicForSite, isStyleTweak);
+            store.previewHidden = false;
+            applyUi();
+            c.messages.push({
+              role: "assistant",
+              content: isStyleTweak
+                ? "עדכנתי את האתר לעיצוב צבעוני יותר והצגתי בתצוגה המקדימה."
+                : "האתר נבנה והוצג בתצוגה המקדימה."
+            });
+            save();
+            renderChats();
+            renderMsgs();
+            return;
+          }
+
+          const proj = store.projects.find((p) => p.id === c.projId);
+          c.messages.push({
+            role: "assistant",
+            content: localAssistantReply(q, proj)
+          });
           save();
           renderChats();
           renderMsgs();
-
-          try {
-            if (wantsImg) {
-              const desc = q.replace(/^(צור|תיצור|צייר|תצייר)\s*(לי\s*)?(תמונה\s*(של\s*)?)?|תמונה\s+של/i, "").trim() || "modern studio";
-              let en = desc;
-              try {
-                const tr = await callAI(
-                  [
-                    { role: "system", content: "Translate to a short English image prompt (max 20 words). Return ONLY the prompt." },
-                    { role: "user", content: desc }
-                  ],
-                  ["openai", "mistral"]
-                );
-                if (tr) en = tr.replace(/["\n]/g, " ").trim();
-              } catch (_) {}
-
-              const imgUrl =
-                "https://image.pollinations.ai/prompt/" +
-                encodeURIComponent(en) +
-                "?width=760&height=440&nologo=true&seed=" +
-                Math.floor(Math.random() * 999999);
-              const last = c.messages[c.messages.length - 1];
-              last.content = "תמונה עבור: " + desc;
-              last.imgUrl = imgUrl;
-              last.imgPrompt = en;
-              return;
-            }
-
-            if (wantsSite) {
-              let html = null;
-              try {
-                const raw = await callAI(
-                  [
-                    {
-                      role: "system",
-                      content:
-                        "Return ONLY a complete HTML5 document (<!DOCTYPE html>...</html>) in Hebrew RTL (lang='he' dir='rtl'), clean layout tailored specifically to the user's topic, no external scripts, and footer with הצהרת נגישות (ת\"י 5568), מדיניות פרטיות, and ביטול עסקה 14 יום."
-                    },
-                    { role: "user", content: "Build a website for: " + q }
-                  ],
-                  mCfg.engines
-                );
-                html = extractHtml(raw);
-              } catch (_) {}
-
-              store.siteHtml = html || buildSite(q);
-              store.previewHidden = false;
-              applyUi();
-              c.messages[c.messages.length - 1].content = "האתר נבנה והוצג בתצוגה המקדימה.";
-              return;
-            }
-
-            const proj = store.projects.find((p) => p.id === c.projId);
-            const sys = [
-              "אתה Vino AI, עוזר ברור, מועיל ומדויק בעברית ובאנגלית.",
-              mCfg.hint,
-              proj && proj.instructions ? "הוראות פרויקט: " + proj.instructions : "",
-              store.memory ? "זיכרון: " + store.memory : ""
-            ]
-              .filter(Boolean)
-              .join("\n");
-
-            c.messages[c.messages.length - 1].content = await callAI(
-              [{ role: "system", content: sys }, ...c.messages.slice(0, -1).slice(-14)],
-              mCfg.engines
-            );
-          } catch (err) {
-            c.messages[c.messages.length - 1].content = "שגיאה זמנית (" + err.message + "). לחץ על 'נסה שוב'.";
-          } finally {
-            busy = false;
-            save();
-            renderMsgs();
-          }
         }
 
         $("sendBtn").onclick = () => send(false);
@@ -1349,7 +1278,7 @@
               $("modalBody").innerHTML = "<p>האתר מותאם לתקן ישראלי ת\"י 5568 כולל ניגודיות ברורה ותמיכה במקלדת.</p>";
             } else if (k === "privacy") {
               $("modalTitle").textContent = "מדיניות פרטיות";
-              $("modalBody").innerHTML = "<p>הנתונים נשמרים מקומית בדפדפן שלך; הודעות נשלחות לשירותי AI לצורך הפקת מענה.</p>";
+              $("modalBody").innerHTML = "<p>כל השיחות, הפרויקטים והזיכרון נשמרים מקומית בדפדפן שלך.</p>";
             } else {
               $("modalTitle").textContent = "ביטול עסקה (14 יום)";
               $("modalBody").innerHTML = "<p>בהתאם לחוק הגנת הצרכן, ניתן לבטל עסקה בתוך 14 ימים.</p>";
