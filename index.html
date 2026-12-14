@@ -1,0 +1,1044 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Vino AI</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #0f1117;
+        --sb: #0b0d12;
+        --panel: #171a24;
+        --panel2: #1f2433;
+        --ink: #f1f5f9;
+        --mute: #94a3b8;
+        --bd: rgba(148, 163, 184, 0.2);
+        --ac: #d97757;
+        --ac2: #38bdf8;
+        --danger: #ef4444;
+      }
+
+      [data-theme="light"] {
+        --bg: #faf9f5;
+        --sb: #f0eee6;
+        --panel: #ffffff;
+        --panel2: #f3f1ea;
+        --ink: #141413;
+        --mute: #5c5b57;
+        --bd: rgba(20, 20, 19, 0.14);
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html,
+      body {
+        height: 100%;
+        background: var(--bg);
+        color: var(--ink);
+        font: 15px Heebo, system-ui, sans-serif;
+        overflow: hidden;
+      }
+
+      body {
+        display: flex;
+        flex-direction: column;
+        height: 100dvh;
+      }
+
+      button,
+      input,
+      textarea,
+      select {
+        font: inherit;
+        color: inherit;
+      }
+
+      [hidden] {
+        display: none !important;
+      }
+
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .between {
+        justify-content: space-between;
+      }
+
+      .btn,
+      .btn-p,
+      .btn-x {
+        border-radius: 9px;
+        padding: 6px 12px;
+        cursor: pointer;
+        font-size: 0.82rem;
+        font-weight: 700;
+        border: 1px solid var(--bd);
+        background: var(--panel2);
+        transition: opacity 0.15s, border-color 0.15s;
+      }
+
+      .btn:hover {
+        border-color: var(--ac);
+      }
+
+      .btn.on {
+        border-color: var(--ac);
+        background: var(--panel);
+      }
+
+      .btn-p {
+        background: var(--ac);
+        color: #ffffff;
+        border-color: var(--ac);
+      }
+
+      .btn-x {
+        background: rgba(239, 68, 68, 0.12);
+        border-color: rgba(239, 68, 68, 0.35);
+        color: #f87171;
+      }
+
+      .inp {
+        width: 100%;
+        background: var(--bg);
+        border: 1px solid var(--bd);
+        border-radius: 9px;
+        padding: 8px 10px;
+        font-size: 0.86rem;
+      }
+
+      /* פריסת אפליקציה */
+      .app {
+        flex: 1;
+        display: flex;
+        min-height: 0;
+      }
+
+      .sb {
+        width: 265px;
+        background: var(--sb);
+        border-inline-end: 1px solid var(--bd);
+        display: flex;
+        flex-direction: column;
+        padding: 12px;
+        gap: 10px;
+        overflow-y: auto;
+        flex-shrink: 0;
+      }
+
+      .brand {
+        font-weight: 800;
+        font-size: 1.05rem;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--ac);
+      }
+
+      .sec-t {
+        font-size: 0.76rem;
+        font-weight: 800;
+        color: var(--mute);
+        margin-top: 6px;
+      }
+
+      .list {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+
+      .li {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        padding: 8px 10px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 0.85rem;
+        color: var(--mute);
+        border: 1px solid transparent;
+      }
+
+      .li:hover,
+      .li.on {
+        background: var(--panel2);
+        color: var(--ink);
+        border-color: var(--bd);
+      }
+
+      .li span {
+        flex: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .li button {
+        background: none;
+        border: 0;
+        color: var(--mute);
+        cursor: pointer;
+        font-size: 0.78rem;
+        padding: 2px 5px;
+      }
+
+      .li button:hover {
+        color: var(--danger);
+      }
+
+      .sb-foot {
+        margin-top: auto;
+        padding-top: 10px;
+        border-top: 1px solid var(--bd);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .main {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+
+      .top {
+        padding: 9px 14px;
+        background: var(--sb);
+        border-bottom: 1px solid var(--bd);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .top select {
+        width: auto;
+      }
+
+      .split {
+        flex: 1;
+        display: flex;
+        min-height: 0;
+      }
+
+      .chatcol {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        min-width: 320px;
+        min-height: 0;
+      }
+
+      .msgs {
+        flex: 1;
+        overflow-y: auto;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .empty {
+        margin: auto;
+        text-align: center;
+        max-width: 480px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .empty h1 {
+        font-size: 1.7rem;
+        font-weight: 800;
+      }
+
+      .sugs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        width: 100%;
+      }
+
+      .sug {
+        background: var(--panel);
+        border: 1px solid var(--bd);
+        border-radius: 12px;
+        padding: 12px;
+        cursor: pointer;
+        text-align: start;
+        font-size: 0.84rem;
+        font-weight: 600;
+      }
+
+      .sug:hover {
+        border-color: var(--ac);
+      }
+
+      .msg {
+        max-width: 780px;
+        width: 100%;
+        margin: 0 auto;
+        background: var(--panel);
+        border: 1px solid var(--bd);
+        border-radius: 14px;
+        padding: 13px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .msg.me {
+        background: var(--panel2);
+      }
+
+      .bub {
+        white-space: pre-wrap;
+        line-height: 1.75;
+      }
+
+      .msg-acts {
+        display: flex;
+        gap: 6px;
+      }
+
+      .comp {
+        border-top: 1px solid var(--bd);
+        background: var(--sb);
+        padding: 12px 16px;
+      }
+
+      .comp-box {
+        max-width: 780px;
+        margin: 0 auto;
+        background: var(--panel);
+        border: 1px solid var(--bd);
+        border-radius: 14px;
+        padding: 10px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .comp textarea {
+        background: none;
+        border: 0;
+        resize: none;
+        outline: 0;
+        width: 100%;
+        min-height: 44px;
+      }
+
+      /* חלונית מראה האתר / Artifacts */
+      .prevcol {
+        flex: 1.1;
+        min-width: 350px;
+        border-inline-start: 1px solid var(--bd);
+        background: var(--sb);
+        display: flex;
+        flex-direction: column;
+      }
+
+      .pbar {
+        padding: 8px 12px;
+        background: var(--panel);
+        border-bottom: 1px solid var(--bd);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+
+      .stage {
+        flex: 1;
+        display: flex;
+        justify-content: center;
+        background: var(--bg);
+        position: relative;
+        min-height: 0;
+      }
+
+      .stage iframe {
+        width: 100%;
+        height: 100%;
+        border: 0;
+        background: #ffffff;
+      }
+
+      .stage.mobile iframe {
+        width: 390px;
+        max-width: 100%;
+        height: calc(100% - 20px);
+        margin: 10px 0;
+        border-radius: 14px;
+        border: 1px solid var(--bd);
+      }
+
+      .codepane {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+      }
+
+      .codepane textarea {
+        flex: 1;
+        width: 100%;
+        border: 0;
+        background: var(--bg);
+        padding: 12px;
+        resize: none;
+        outline: 0;
+        font: 0.82rem/1.55 ui-monospace, Menlo, Consolas, monospace;
+        direction: ltr;
+        text-align: left;
+      }
+
+      /* חלונות קופצים */
+      dialog.modal {
+        border: 0;
+        background: transparent;
+        margin: auto;
+        max-width: 660px;
+        width: 94%;
+      }
+
+      dialog.modal::backdrop {
+        background: rgba(0, 0, 0, 0.72);
+      }
+
+      .mc {
+        background: var(--panel);
+        color: var(--ink);
+        border: 1px solid var(--bd);
+        border-radius: 14px;
+        padding: 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .plans {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 10px;
+      }
+
+      .plan {
+        background: var(--panel2);
+        border: 1px solid var(--bd);
+        border-radius: 12px;
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      @media (max-width: 920px) {
+        .sb {
+          position: fixed;
+          inset-block: 0;
+          inset-inline-start: 0;
+          z-index: 60;
+          transform: translateX(100%);
+          transition: transform 0.2s;
+        }
+        html[dir="ltr"] .sb {
+          transform: translateX(-100%);
+        }
+        .sb.open {
+          transform: none;
+        }
+        .split {
+          flex-direction: column;
+        }
+        .prevcol {
+          height: 55%;
+          min-width: 0;
+        }
+        .sugs {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body data-theme="dark">
+    <div class="app">
+      <!-- סרגל צד -->
+      <aside class="sb" id="sb">
+        <div class="row between">
+          <div class="brand"><span class="dot"></span>Vino AI</div>
+          <button type="button" class="btn-p" id="newChatBtn">+ שיחה חדשה</button>
+        </div>
+
+        <div class="sec-t">שיחות</div>
+        <div class="list" id="chatList"></div>
+
+        <div class="sec-t">פרויקטים (Projects)</div>
+        <div class="row">
+          <input class="inp" id="projNameIn" placeholder="שם פרויקט חדש..." style="flex: 1" />
+          <button type="button" class="btn" id="addProjBtn">+</button>
+        </div>
+        <input class="inp" id="projInstIn" placeholder="הוראות קבועות לפרויקט (אופציונלי)..." />
+        <div class="list" id="projList"></div>
+
+        <div class="sb-foot">
+          <div id="userInfo" style="font-size: 0.8rem; color: var(--mute)"></div>
+          <div class="row">
+            <button type="button" class="btn" id="pricingBtn">תוכניות</button>
+            <button type="button" class="btn" id="memoryBtn">זיכרון</button>
+            <button type="button" class="btn" id="authBtn">חשבון</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- אזור ראשי -->
+      <main class="main">
+        <header class="top">
+          <div class="row">
+            <button type="button" class="btn" id="menuBtn">☰</button>
+            <select class="inp" id="modelSel" aria-label="בחירת מודל">
+              <option value="sonnet">Vino Sonnet · מאוזן ומהיר</option>
+              <option value="haiku">Vino Haiku · קצר ומהיר</option>
+              <option value="fable">Vino Fable · יצירתי</option>
+              <option value="opus">Vino Opus · מעמיק (Code)</option>
+              <option value="mythos">Vino Mythos · מחקר ומשימות (Pro)</option>
+            </select>
+            <button type="button" class="btn" id="showPrevBtn" hidden>הצג מראה אתר</button>
+          </div>
+          <div class="row">
+            <button type="button" class="btn" id="langBtn">EN / עב</button>
+            <button type="button" class="btn" id="themeBtn">בהיר / כהה</button>
+          </div>
+        </header>
+
+        <div class="split">
+          <!-- צ'אט -->
+          <section class="chatcol">
+            <div class="msgs" id="msgs" aria-live="polite"></div>
+            <div class="comp">
+              <div class="comp-box">
+                <div id="fileTag" style="font-size: 0.8rem; color: var(--ac2)" hidden></div>
+                <textarea id="prompt" rows="2" placeholder="כתוב הודעה, בקש קוד או צרף קובץ..."></textarea>
+                <div class="row between">
+                  <div class="row">
+                    <input type="file" id="fileIn" hidden accept=".txt,.md,.csv,.json,.js,.py,.html,.css,.sql" />
+                    <button type="button" class="btn" id="attachBtn">📎 קובץ</button>
+                    <button type="button" class="btn" id="regenBtn">Regenerate</button>
+                  </div>
+                  <button type="button" class="btn-p" id="sendBtn">שלח</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- מראה האתר / Artifacts -->
+          <section class="prevcol" id="prevCol">
+            <div class="pbar">
+              <div class="row">
+                <button type="button" class="btn on" id="devD">מחשב</button>
+                <button type="button" class="btn" id="devM">מובייל</button>
+                <button type="button" class="btn" id="codeBtn">קוד</button>
+              </div>
+              <div class="row">
+                <button type="button" class="btn" id="copyCodeBtn">העתק</button>
+                <button type="button" class="btn-p" id="dlCodeBtn">הורד HTML</button>
+                <button type="button" class="btn-x" id="hidePrevBtn">הסר מראה אתר</button>
+              </div>
+            </div>
+            <div class="stage" id="stage">
+              <iframe id="frame" title="מראה האתר" sandbox="allow-scripts"></iframe>
+            </div>
+            <div class="codepane" id="codePane" hidden>
+              <textarea id="codeArea" spellcheck="false" aria-label="קוד HTML"></textarea>
+              <div class="row" style="padding: 8px">
+                <button type="button" class="btn-p" id="applyCodeBtn">החל שינויים</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <dialog class="modal" id="modal">
+      <div class="mc">
+        <div class="row between">
+          <strong id="modalTitle"></strong>
+          <button type="button" class="btn" id="closeModalBtn">✕</button>
+        </div>
+        <div id="modalBody"></div>
+      </div>
+    </dialog>
+
+    <script>
+      (function () {
+        "use strict";
+
+        const PLANS = {
+          vino: { id: "vino", name: "Vino", price: 0, maxProj: 2, desc: "חינם (0 ₪): צ'אט מלא, היסטוריה וזיכרון אישי." },
+          code: { id: "code", name: "Vino Code", price: 9, maxProj: 10, desc: "9 ₪/חודש: כולל Vino Opus, עריכת קוד ו-10 פרויקטים." },
+          pro: { id: "pro", name: "Vino Code Pro", price: 19, maxProj: 100, desc: "19 ₪/חודש: כל המודלים כולל Mythos ופרויקטים ללא הגבלה." }
+        };
+
+        const MODELS = {
+          sonnet: { tier: "vino", hint: "ענה בצורה ברורה, מפורטת ומאוזנת." },
+          haiku: { tier: "vino", hint: "ענה בצורה מהירה, קצרה וממוקדת." },
+          fable: { tier: "vino", hint: "ענה בצורה יצירתית ומעוררת השראה." },
+          opus: { tier: "code", hint: "נתח לעומק, בדוק מקרי קצה וספק קוד מלא ומדויק." },
+          mythos: { tier: "pro", hint: "פרק משימות מורכבות לשלבים ברורים וציין הנחות ומגבלות." }
+        };
+
+        let store = {
+          user: { name: "אורח", email: "", plan: "vino" },
+          memory: "",
+          projects: [],
+          chats: [],
+          activeChatId: null,
+          activeProjId: null,
+          siteHtml: "",
+          previewHidden: false,
+          lang: "he",
+          theme: "dark"
+        };
+
+        try {
+          const saved = JSON.parse(localStorage.getItem("vino_ai_gh_v1") || "null");
+          if (saved) store = { ...store, ...saved };
+        } catch (_) {}
+
+        function save() {
+          localStorage.setItem("vino_ai_gh_v1", JSON.stringify(store));
+        }
+
+        const $ = (id) => document.getElementById(id);
+        let attached = null;
+        let busy = false;
+
+        const EMPTY_FRAME =
+          '<!DOCTYPE html><html lang="he" dir="rtl"><body style="margin:0;display:grid;place-items:center;height:100vh;background:#0f1117;color:#94a3b8;font-family:Heebo,sans-serif;text-align:center;padding:20px"><div><h2 style="color:#f1f5f9;margin-bottom:8px">Vino Preview</h2><p>בקש בצ\'אט לבנות אתר, מחשבון או אפליקציה — והתוצר יופיע כאן מיד.</p></div></body></html>';
+
+        function applyUi() {
+          document.documentElement.lang = store.lang;
+          document.documentElement.dir = store.lang === "he" ? "rtl" : "ltr";
+          document.body.dataset.theme = store.theme;
+          $("prevCol").hidden = !!store.previewHidden;
+          $("showPrevBtn").hidden = !store.previewHidden;
+          const p = PLANS[store.user.plan] || PLANS.vino;
+          $("userInfo").textContent = `${store.user.name} · ${p.name} (${p.price} ₪)`;
+          $("frame").srcdoc = store.siteHtml || EMPTY_FRAME;
+          $("codeArea").value = store.siteHtml || "";
+        }
+
+        function activeChat() {
+          return store.chats.find((c) => c.id === store.activeChatId) || null;
+        }
+
+        function newChat() {
+          const c = {
+            id: "c_" + Date.now(),
+            projId: store.activeProjId,
+            title: "שיחה חדשה",
+            messages: []
+          };
+          store.chats.unshift(c);
+          store.activeChatId = c.id;
+          save();
+          renderChats();
+          renderMsgs();
+        }
+
+        function ensureChat() {
+          const filtered = store.chats.filter((c) => store.activeProjId === null || c.projId === store.activeProjId);
+          if (!filtered.length) {
+            newChat();
+            return;
+          }
+          if (!filtered.some((c) => c.id === store.activeChatId)) {
+            store.activeChatId = filtered[0].id;
+          }
+          renderChats();
+          renderMsgs();
+        }
+
+        function renderChats() {
+          const el = $("chatList");
+          el.innerHTML = "";
+          const list = store.chats.filter((c) => store.activeProjId === null || c.projId === store.activeProjId);
+          list.forEach((c) => {
+            const row = document.createElement("div");
+            row.className = "li" + (c.id === store.activeChatId ? " on" : "");
+            row.innerHTML = `<span>${c.title}</span><button type="button">✕</button>`;
+            row.querySelector("span").onclick = () => {
+              store.activeChatId = c.id;
+              save();
+              renderChats();
+              renderMsgs();
+            };
+            row.querySelector("button").onclick = (e) => {
+              e.stopPropagation();
+              store.chats = store.chats.filter((x) => x.id !== c.id);
+              save();
+              ensureChat();
+            };
+            el.appendChild(row);
+          });
+        }
+
+        function renderProjects() {
+          const el = $("projList");
+          el.innerHTML = "";
+          const all = document.createElement("div");
+          all.className = "li" + (store.activeProjId === null ? " on" : "");
+          all.innerHTML = `<span>כל השיחות</span>`;
+          all.onclick = () => {
+            store.activeProjId = null;
+            save();
+            renderProjects();
+            ensureChat();
+          };
+          el.appendChild(all);
+
+          store.projects.forEach((p) => {
+            const row = document.createElement("div");
+            row.className = "li" + (store.activeProjId === p.id ? " on" : "");
+            row.innerHTML = `<span>${p.name}</span><button type="button">✕</button>`;
+            row.querySelector("span").onclick = () => {
+              store.activeProjId = p.id;
+              save();
+              renderProjects();
+              ensureChat();
+            };
+            row.querySelector("button").onclick = (e) => {
+              e.stopPropagation();
+              store.projects = store.projects.filter((x) => x.id !== p.id);
+              if (store.activeProjId === p.id) store.activeProjId = null;
+              save();
+              renderProjects();
+              ensureChat();
+            };
+            el.appendChild(row);
+          });
+        }
+
+        function renderMsgs() {
+          const box = $("msgs");
+          box.innerHTML = "";
+          const c = activeChat();
+          if (!c || !c.messages.length) {
+            box.innerHTML = `
+              <div class="empty">
+                <h1>במה נתחיל, ${store.user.name}?</h1>
+                <p style="color:var(--mute);font-size:0.9rem">בחר דוגמה או כתוב כל בקשה בצ'אט:</p>
+                <div class="sugs">
+                  <button type="button" class="sug" data-q="בנה אתר תדמית מודרני לעסק עם טופס יצירת קשר">בנה אתר תדמית לעסק</button>
+                  <button type="button" class="sug" data-q="בנה מחשבון אחוזים והנחות אינטראקטיבי">בנה מחשבון אינטראקטיבי</button>
+                  <button type="button" class="sug" data-q="הסבר לי בקצרה איך עובד HTML, CSS ו-JavaScript">הסבר קוד ופיתוח</button>
+                  <button type="button" class="sug" data-q="עזור לי לכתוב תוכנית עבודה מסודרת לפרויקט">תכנון פרויקט</button>
+                </div>
+              </div>`;
+            box.querySelectorAll(".sug").forEach((b) => {
+              b.onclick = () => {
+                $("prompt").value = b.dataset.q;
+                send();
+              };
+            });
+            return;
+          }
+
+          c.messages.forEach((m, i) => {
+            const card = document.createElement("div");
+            card.className = "msg" + (m.role === "user" ? " me" : "");
+            card.innerHTML = `
+              <strong>${m.role === "user" ? "אתה" : "Vino AI"}</strong>
+              <div class="bub"></div>
+              <div class="msg-acts">
+                <button type="button" class="btn cp">העתק</button>
+                <button type="button" class="btn ed">ערוך</button>
+              </div>`;
+            card.querySelector(".bub").textContent = m.content;
+            card.querySelector(".cp").onclick = () => navigator.clipboard?.writeText(m.content);
+            card.querySelector(".ed").onclick = () => {
+              const next = prompt("ערוך הודעה:", m.content);
+              if (next && next.trim()) {
+                c.messages[i].content = next.trim();
+                save();
+                renderMsgs();
+              }
+            };
+            box.appendChild(card);
+          });
+          box.scrollTop = box.scrollHeight;
+        }
+
+        async function callPollinations(messages) {
+          const res = await fetch("https://text.pollinations.ai/", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ messages, model: "openai" })
+          });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          return (await res.text()).trim();
+        }
+
+        async function send(regenerate = false) {
+          if (busy) return;
+          const mKey = $("modelSel").value;
+          const mCfg = MODELS[mKey] || MODELS.sonnet;
+          const plan = PLANS[store.user.plan] || PLANS.vino;
+
+          if (mCfg.tier === "code" && plan.id === "vino") {
+            alert("מודל Vino Opus זמין בתוכנית Vino Code (9 ₪). תוכל לעבור תוכנית בכפתור 'תוכניות'.");
+            return;
+          }
+          if (mCfg.tier === "pro" && plan.id !== "pro") {
+            alert("מודל Vino Mythos זמין בתוכנית Vino Code Pro (19 ₪).");
+            return;
+          }
+
+          const c = activeChat();
+          if (!c) return;
+
+          if (regenerate) {
+            if (!c.messages.length) return;
+            if (c.messages[c.messages.length - 1].role === "assistant") c.messages.pop();
+          } else {
+            const raw = $("prompt").value.trim();
+            if (!raw && !attached) return;
+            const full = attached ? `${raw}\n\n[קובץ: ${attached.name}]\n${attached.text}`.trim() : raw;
+            c.messages.push({ role: "user", content: full });
+            if (c.title === "שיחה חדשה" && raw) c.title = raw.slice(0, 32);
+            $("prompt").value = "";
+            attached = null;
+            $("fileTag").hidden = true;
+          }
+
+          const proj = store.projects.find((p) => p.id === c.projId);
+          const wantsSite = /בנה|צור|אתר|מחשבון|משחק|dashboard|אפליקציה|html/i.test(
+            c.messages[c.messages.length - 1]?.content || ""
+          );
+
+          const sys = [
+            "אתה Vino AI, עוזר חכם בעברית ובאנגלית.",
+            mCfg.hint,
+            proj && proj.instructions ? `הוראות פרויקט (${proj.name}): ${proj.instructions}` : "",
+            store.memory ? `זיכרון אישי של המשתמש: ${store.memory}` : "",
+            wantsSite
+              ? "אם המשתמש ביקש לבנות אתר, מחשבון או אפליקציה — החזר קוד HTML מלא בתוך בלוק ```html ... ``` עם עיצוב RTL מודרני ונקי."
+              : ""
+          ]
+            .filter(Boolean)
+            .join("\n");
+
+          c.messages.push({ role: "assistant", content: "חושב..." });
+          busy = true;
+          save();
+          renderChats();
+          renderMsgs();
+
+          try {
+            const reply = await callPollinations([{ role: "system", content: sys }, ...c.messages.slice(-16)]);
+            c.messages[c.messages.length - 1].content = reply || "לא התקבלה תשובה.";
+            const htmlMatch =
+              reply.match(/```html\s*([\s\S]*?)```/i) || reply.match(/(<!doctype html[\s\S]*<\/html>)/i);
+            if (htmlMatch && htmlMatch[1]) {
+              store.siteHtml = htmlMatch[1].trim();
+              store.previewHidden = false;
+              applyUi();
+            }
+          } catch (err) {
+            c.messages[c.messages.length - 1].content = "שגיאה בחיבור לשירות ה-AI (" + err.message + "). נסה שוב.";
+          } finally {
+            busy = false;
+            save();
+            renderMsgs();
+          }
+        }
+
+        // אירועים
+        $("sendBtn").onclick = () => send(false);
+        $("regenBtn").onclick = () => send(true);
+        $("prompt").onkeydown = (e) => {
+          if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            send(false);
+          }
+        };
+
+        $("newChatBtn").onclick = newChat;
+
+        $("addProjBtn").onclick = () => {
+          const plan = PLANS[store.user.plan] || PLANS.vino;
+          if (store.projects.length >= plan.maxProj) {
+            alert(`הגעת למגבלת הפרויקטים (${plan.maxProj}) בתוכנית ${plan.name}.`);
+            return;
+          }
+          const name = $("projNameIn").value.trim();
+          if (!name) return;
+          store.projects.unshift({
+            id: "p_" + Date.now(),
+            name,
+            instructions: $("projInstIn").value.trim()
+          });
+          $("projNameIn").value = "";
+          $("projInstIn").value = "";
+          save();
+          renderProjects();
+        };
+
+        $("attachBtn").onclick = () => $("fileIn").click();
+        $("fileIn").onchange = (e) => {
+          const f = e.target.files?.[0];
+          if (!f) return;
+          const r = new FileReader();
+          r.onload = () => {
+            attached = { name: f.name, text: String(r.result || "").slice(0, 10000) };
+            $("fileTag").hidden = false;
+            $("fileTag").textContent = "קובץ מצורף: " + f.name;
+          };
+          r.readAsText(f);
+        };
+
+        // מראה האתר
+        $("hidePrevBtn").onclick = () => {
+          store.previewHidden = true;
+          save();
+          applyUi();
+        };
+        $("showPrevBtn").onclick = () => {
+          store.previewHidden = false;
+          save();
+          applyUi();
+        };
+        $("devD").onclick = () => {
+          $("stage").classList.remove("mobile");
+          $("devD").classList.add("on");
+          $("devM").classList.remove("on");
+        };
+        $("devM").onclick = () => {
+          $("stage").classList.add("mobile");
+          $("devM").classList.add("on");
+          $("devD").classList.remove("on");
+        };
+        $("codeBtn").onclick = () => {
+          const show = $("codePane").hidden;
+          $("codePane").hidden = !show;
+          $("stage").hidden = show;
+          $("codeBtn").classList.toggle("on", show);
+        };
+        $("applyCodeBtn").onclick = () => {
+          store.siteHtml = $("codeArea").value;
+          save();
+          applyUi();
+          $("codePane").hidden = true;
+          $("stage").hidden = false;
+          $("codeBtn").classList.remove("on");
+        };
+        $("copyCodeBtn").onclick = () => navigator.clipboard?.writeText(store.siteHtml || "");
+        $("dlCodeBtn").onclick = () => {
+          const blob = new Blob([store.siteHtml || EMPTY_FRAME], { type: "text/html;charset=utf-8" });
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = "index.html";
+          a.click();
+        };
+
+        // חלונות תוכניות, זיכרון וחשבון
+        $("pricingBtn").onclick = () => {
+          $("modalTitle").textContent = "תוכניות ומחירים";
+          $("modalBody").innerHTML = `<div class="plans">${Object.values(PLANS)
+            .map(
+              (p) => `
+              <div class="plan">
+                <strong>${p.name}</strong>
+                <div>${p.price} ₪ / חודש</div>
+                <p style="font-size:0.82rem;color:var(--mute)">${p.desc}</p>
+                <button type="button" class="btn-p pick" data-id="${p.id}">
+                  ${store.user.plan === p.id ? "פעיל" : "בחר"}
+                </button>
+              </div>`
+            )
+            .join("")}</div>`;
+          document.querySelectorAll(".pick").forEach((b) => {
+            b.onclick = () => {
+              store.user.plan = b.dataset.id;
+              save();
+              applyUi();
+              $("modal").close();
+            };
+          });
+          $("modal").showModal();
+        };
+
+        $("memoryBtn").onclick = () => {
+          $("modalTitle").textContent = "זיכרון אישי (Memory)";
+          $("modalBody").innerHTML = `
+            <p style="font-size:0.84rem;color:var(--mute)">פרטים והעדפות קבועות שה-AI יזכור בכל שיחה:</p>
+            <textarea class="inp" id="memArea" rows="5">${store.memory || ""}</textarea>
+            <button type="button" class="btn-p" id="saveMemBtn">שמור</button>`;
+          $("saveMemBtn").onclick = () => {
+            store.memory = $("memArea").value;
+            save();
+            $("modal").close();
+          };
+          $("modal").showModal();
+        };
+
+        $("authBtn").onclick = () => {
+          $("modalTitle").textContent = "פרטי משתמש";
+          $("modalBody").innerHTML = `
+            <label>שם תצוגה<input class="inp" id="uNameIn" value="${store.user.name}"></label>
+            <label>אימייל<input class="inp" id="uMailIn" value="${store.user.email}"></label>
+            <button type="button" class="btn-p" id="saveUserBtn">שמור פרטים</button>`;
+          $("saveUserBtn").onclick = () => {
+            store.user.name = $("uNameIn").value.trim() || "אורח";
+            store.user.email = $("uMailIn").value.trim();
+            save();
+            applyUi();
+            renderMsgs();
+            $("modal").close();
+          };
+          $("modal").showModal();
+        };
+
+        $("closeModalBtn").onclick = () => $("modal").close();
+        $("menuBtn").onclick = () => $("sb").classList.toggle("open");
+        $("themeBtn").onclick = () => {
+          store.theme = store.theme === "dark" ? "light" : "dark";
+          save();
+          applyUi();
+        };
+        $("langBtn").onclick = () => {
+          store.lang = store.lang === "he" ? "en" : "he";
+          save();
+          applyUi();
+        };
+
+        applyUi();
+        renderProjects();
+        ensureChat();
+      })();
+    </script>
+  </body>
+</html>
