@@ -567,9 +567,9 @@
           <div class="row">
             <button type="button" class="btn" id="menuBtn" aria-label="תפריט">☰</button>
             <select class="inp" id="modelSel" aria-label="מודל">
-              <option value="smart">Vino Smart</option>
-              <option value="fast">Vino Fast</option>
-              <option value="code">Vino Code</option>
+              <option value="vino-core">Vino Core</option>
+              <option value="vino-builder">Vino Builder</option>
+              <option value="vino-studio">Vino Studio</option>
             </select>
             <button type="button" class="btn" id="showPrevBtn" hidden>הצג אתר</button>
           </div>
@@ -589,7 +589,7 @@
                   id="prompt"
                   rows="2"
                   aria-label="הודעה"
-                  placeholder="בקש לבנות אתר תורים, לשנות צבעים, ליצור תמונה או לשאול שאלה..."
+                  placeholder="בנה אתר תורים, שנה לצבעוני, הוסף חלק, צור איור או שאל שאלה..."
                 ></textarea>
                 <div class="row between">
                   <div class="row">
@@ -655,7 +655,7 @@
 
         let store = {
           user: { name: "אורח", email: "" },
-          model: "smart",
+          model: "vino-core",
           memory: "",
           projects: [],
           chats: [],
@@ -669,7 +669,7 @@
         };
 
         try {
-          const saved = JSON.parse(localStorage.getItem("vino_ai_fixed_v2") || "null");
+          const saved = JSON.parse(localStorage.getItem("vino_ai_native_v1") || "null");
           if (saved) {
             store = { ...store, ...saved, user: { ...store.user, ...(saved.user || {}) } };
           }
@@ -677,7 +677,7 @@
 
         function save() {
           try {
-            localStorage.setItem("vino_ai_fixed_v2", JSON.stringify(store));
+            localStorage.setItem("vino_ai_native_v1", JSON.stringify(store));
           } catch (_) {}
         }
 
@@ -695,7 +695,7 @@
         }
 
         const EMPTY_FRAME =
-          '<!DOCTYPE html><html lang="he" dir="rtl"><body style="margin:0;display:grid;place-items:center;height:100vh;background:#faf9f6;color:#57534e;font-family:Heebo,sans-serif;text-align:center;padding:24px"><div><h2 style="color:#1c1917;margin-bottom:6px">תצוגה מקדימה</h2><p>בקש לבנות אתר תורים, לשנות צבעים או ליצור תמונה.</p></div></body></html>';
+          '<!DOCTYPE html><html lang="he" dir="rtl"><body style="margin:0;display:grid;place-items:center;height:100vh;background:#faf9f6;color:#57534e;font-family:Heebo,sans-serif;text-align:center;padding:24px"><div><h2 style="color:#1c1917;margin-bottom:6px">Vino AI · תצוגה מקדימה</h2><p>בקש לבנות אתר תורים, מחשבון או דף נחיתה והוא יופיע כאן.</p></div></body></html>';
 
         function applyUi() {
           document.documentElement.lang = store.lang;
@@ -703,7 +703,7 @@
           document.body.dataset.theme = store.theme;
           $("prevCol").hidden = !!store.previewHidden;
           $("showPrevBtn").hidden = !store.previewHidden;
-          $("modelSel").value = store.model || "smart";
+          $("modelSel").value = store.model || "vino-core";
           $("userInfo").textContent = store.user.name;
           $("frame").srcdoc = store.siteHtml || EMPTY_FRAME;
           $("codeArea").value = store.siteHtml || "";
@@ -800,37 +800,59 @@
           });
         }
 
-        function translateImagePrompt(heDesc) {
-          const dict = [
-            ["ילד", "happy boy"],
-            ["ילדה", "happy girl"],
-            ["כלב", "cute dog"],
-            ["חתול", "cute cat"],
-            ["אוטו", "modern car"],
-            ["מכונית", "modern car"],
-            ["ים", "ocean beach sunset"],
-            ["עיר", "modern city"],
-            ["סטודיו", "modern creative studio"],
-            ["ספר", "barbershop interior"],
-            ["אוכל", "delicious food"]
-          ];
-          let out = String(heDesc || "").trim();
-          for (const [he, en] of dict) {
-            if (out.includes(he)) {
-              out = en;
-              break;
-            }
-          }
-          return encodeURIComponent(out + ", high quality photography, natural light");
-        }
+        function createNativeArtwork(promptText) {
+          const clean = String(promptText || "").trim() || "איור";
+          const cv = document.createElement("canvas");
+          cv.width = 768;
+          cv.height = 440;
+          const ctx = cv.getContext("2d");
+          if (!ctx) return "";
 
-        function imageCandidates(desc) {
-          const seed = Math.floor(Math.random() * 999999);
-          const q = translateImagePrompt(desc);
-          return [
-            `https://image.pollinations.ai/prompt/${q}?width=768&height=440&nologo=true&seed=${seed}`,
-            `https://loremflickr.com/768/440/${q.split("%20")[0]}?lock=${seed}`
-          ];
+          let hash = 0;
+          for (let i = 0; i < clean.length; i++) {
+            hash = (hash * 31 + clean.charCodeAt(i)) >>> 0;
+          }
+          const h1 = hash % 360;
+          const h2 = (h1 + 52) % 360;
+
+          const grad = ctx.createLinearGradient(0, 0, 768, 440);
+          grad.addColorStop(0, `hsl(${h1}, 58%, 18%)`);
+          grad.addColorStop(1, `hsl(${h2}, 68%, 28%)`);
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, 768, 440);
+
+          for (let i = 0; i < 6; i++) {
+            const cx = ((hash >> (i * 4)) % 680) + 44;
+            const cy = ((hash >> (i * 3 + 5)) % 340) + 50;
+            const rad = 36 + ((hash >> i) % 68);
+            ctx.beginPath();
+            ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+            ctx.fillStyle = `hsla(${(h1 + i * 35) % 360}, 78%, 62%, 0.18)`;
+            ctx.fill();
+          }
+
+          ctx.fillStyle = "rgba(255,255,255,0.10)";
+          ctx.beginPath();
+          ctx.roundRect(44, 42, 680, 356, 20);
+          ctx.fill();
+
+          ctx.fillStyle = "#ffffff";
+          ctx.textAlign = "right";
+          ctx.font = "700 22px Heebo, sans-serif";
+          ctx.fillText("✳ Vino AI · יצירה מקומית", 692, 92);
+
+          ctx.font = "800 32px Heebo, sans-serif";
+          ctx.fillStyle = "#fff7ed";
+          const lines = clean.match(/.{1,26}/g) || [clean];
+          lines.slice(0, 3).forEach((ln, idx) => {
+            ctx.fillText(ln, 692, 165 + idx * 46);
+          });
+
+          ctx.font = "500 16px Heebo, sans-serif";
+          ctx.fillStyle = "rgba(255,255,255,0.78)";
+          ctx.fillText("ללא תלות בשירותים חיצוניים", 692, 362);
+
+          return cv.toDataURL("image/png");
         }
 
         function renderMsgs() {
@@ -841,11 +863,11 @@
             box.innerHTML = `
               <div class="welcome">
                 <h1>שלום, ${esc(store.user.name)}</h1>
-                <p>בחר דוגמה או כתוב בקשה לבניית אתר תורים, עיצוב צבעוני או תמונה.</p>
+                <p>מנוע Vino AI עצמאי — בניית אתרי תורים, עיצוב צבעוני, מחשבונים, איורים מקומיים ושיחות ללא תלות ב-AI חיצוני.</p>
                 <div class="cards">
-                  <button type="button" class="card-q" data-q="בנה אתר קביעת תורים לספרות עם בחירת שירות, תאריך ושעה">אתר קביעת תורים לספרות</button>
+                  <button type="button" class="card-q" data-q="בנה אתר קביעת תורים עם בחירת שירות, תאריך ושעה">אתר קביעת תורים</button>
                   <button type="button" class="card-q" data-q="תעשה את זה צבעוני ויפה">שנה את העיצוב לצבעוני</button>
-                  <button type="button" class="card-q" data-q="צור לי תמונה של ילד">צור תמונה של ילד</button>
+                  <button type="button" class="card-q" data-q="צור לי תמונה של ילד משחק בכדור">צור איור מקומי</button>
                   <button type="button" class="card-q" data-q="בנה אתר קביעת תורים בלי תמונה">אתר תורים בלי תמונה</button>
                 </div>
               </div>`;
@@ -873,24 +895,11 @@
             const bub = card.querySelector(".bub");
             bub.textContent = m.content;
 
-            if (Array.isArray(m.imgUrls) && m.imgUrls.length) {
+            if (m.imgDataUrl) {
               const img = document.createElement("img");
               img.className = "gen";
               img.alt = m.content;
-              let idx = 0;
-              img.onerror = () => {
-                idx += 1;
-                if (idx < m.imgUrls.length) {
-                  img.src = m.imgUrls[idx];
-                } else {
-                  img.remove();
-                  const note = document.createElement("div");
-                  note.style.cssText = "margin-top:8px;color:var(--mute);font-size:.85rem";
-                  note.textContent = "לא הצלחתי לטעון תמונה חיצונית כרגע (ייתכן חסימת רשת בדפדפן). נסה 'נסה שוב'.";
-                  bub.appendChild(note);
-                }
-              };
-              img.src = m.imgUrls[0];
+              img.src = m.imgDataUrl;
               bub.appendChild(img);
             }
 
@@ -911,28 +920,29 @@
         function isImageRequest(q) {
           const s = String(q || "").trim();
           if (/בלי\s+תמונה|ללא\s+תמונה|אתר\s+לא\s+תמונה/i.test(s)) return false;
-          return /^(צור|תיצור|צייר|תצייר|תמונה\s+של|generate\s+image)/i.test(s) || /\bתמונה\s+של\b/i.test(s);
+          return /^(צור|תיצור|צייר|תצייר|תמונה\s+של|איור\s+של)/i.test(s) || /\bתמונה\s+של\b/i.test(s);
         }
 
         function createSiteState(q) {
           const s = String(q || "").trim();
           const noImg = /בלי\s+תמונה|ללא\s+תמונה|אתר\s+לא\s+תמונה/i.test(s);
-          const isBooking = /תור|תורים|ספר|מספרה|קליניקה|הזמנה/i.test(s);
+          const isCalc = /מחשבון|חישוב|אחוזים|הנחות/i.test(s);
           const brandMatch = s.match(/\b[A-Z0-9]{4,24}\b/);
 
-          let title = "קביעת תורים אונליין";
+          let title = "מערכת קביעת תורים";
           if (brandMatch) {
             title = `${brandMatch[0]} — קביעת תורים`;
+          } else if (isCalc) {
+            title = "מחשבון אחוזים והנחות";
           } else if (noImg) {
-            title = isBooking ? "קביעת תורים (ללא תמונות)" : "עמוד נקי (ללא תמונות)";
-          } else if (isBooking) {
-            title = "מערכת קביעת תורים";
+            title = "קביעת תורים (ללא תמונה)";
           } else {
-            title =
-              s
-                .replace(/^(בנה|תיבנה|צור|תיצור|תעצב|עצב|לי|אתר|דף\s*נחיתה)\s+/gi, "")
-                .trim()
-                .slice(0, 44) || "האתר שלי";
+            const cleaned = s
+              .replace(/^(בנה|תיבנה|צור|תיצור|תעצב|עצב|לי|אתר|דף\s*נחיתה)\s+/gi, "")
+              .trim();
+            if (cleaned && !/^תורים$/i.test(cleaned)) {
+              title = cleaned.slice(0, 44);
+            }
           }
 
           return {
@@ -940,11 +950,12 @@
             subtitle: noImg
               ? "גרסה נקייה ומהירה ללא תמונות — בחר שירות, תאריך ושעה ואשר תור."
               : "בחר שירות, תאריך ושעה וקבל אישור תור מיידי.",
+            type: isCalc ? "calc" : "booking",
             theme: "warm",
             services: [
-              { name: "טיפול / שירות 30 דק׳", desc: "מהיר, מדויק ומסודר", price: "80 ₪" },
-              { name: "טיפול / שירות מלא 45 דק׳", desc: "חבילה מלאה ומוקפדת", price: "110 ₪" },
-              { name: "חבילת VIP 60 דק׳", desc: "טיפול מקיף וזמינות מועדפת", price: "150 ₪" }
+              { name: "שירות 30 דק׳", desc: "מהיר, מדויק ומסודר", price: "80 ₪" },
+              { name: "שירות מלא 45 דק׳", desc: "טיפול מלא ומוקפד", price: "110 ₪" },
+              { name: "חבילת VIP 60 דק׳", desc: "מענה מקיף וזמינות מועדפת", price: "150 ₪" }
             ],
             extraSections: []
           };
@@ -1006,6 +1017,76 @@
             )
             .join("");
 
+          let bodySections = "";
+          let scriptCode = "";
+
+          if (st.type === "calc") {
+            bodySections = `
+      <section class="box">
+        <h2>מחשבון אחוזים והנחות</h2>
+        <div class="grid2">
+          <label>סכום (₪)<input type="number" id="cAmt" value="1000"></label>
+          <label>אחוז (%)<input type="number" id="cPct" value="15"></label>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <button type="button" class="btn-s" onclick="addPct()">הוסף אחוז</button>
+          <button type="button" class="btn-s" style="background:${pal.ac2}" onclick="subPct()">חשב הנחה</button>
+        </div>
+        <p id="cOut" class="res" role="status">תוצאה: 1,150 ₪</p>
+      </section>`;
+            scriptCode = `
+      function readVals(){
+        return { a: Number(document.getElementById('cAmt').value || 0), p: Number(document.getElementById('cPct').value || 0) };
+      }
+      function addPct(){
+        const {a, p} = readVals();
+        document.getElementById('cOut').textContent = 'תוצאה אחרי תוספת: ' + (a + (a * p / 100)).toLocaleString('he-IL') + ' ₪';
+      }
+      function subPct(){
+        const {a, p} = readVals();
+        document.getElementById('cOut').textContent = 'תוצאה אחרי הנחה: ' + (a - (a * p / 100)).toLocaleString('he-IL') + ' ₪';
+      }`;
+          } else {
+            bodySections = `
+      <section class="box">
+        <h2>שירותים ומחירים</h2>
+        <div class="grid3">${cardsHtml}</div>
+      </section>
+      <section class="box">
+        <h2>קביעת תור</h2>
+        <form onsubmit="event.preventDefault();bookSlot();">
+          <div class="grid3-inp">
+            <label>שם מלא<input type="text" id="bName" required placeholder="הכנס שם"></label>
+            <label>תאריך<input type="date" id="bDate" required></label>
+            <label>שעה
+              <select id="bTime">
+                <option>09:30</option>
+                <option>11:00</option>
+                <option>13:30</option>
+                <option>16:00</option>
+                <option>18:00</option>
+              </select>
+            </label>
+          </div>
+          <label>שירות
+            <select id="bSrv">
+              ${(st.services || []).map((srv) => `<option>${esc(srv.name)} (${esc(srv.price)})</option>`).join("")}
+            </select>
+          </label>
+          <button type="submit" class="btn-s">אשר תור</button>
+          <p id="bOut" class="res" role="status"></p>
+        </form>
+      </section>`;
+            scriptCode = `
+      function bookSlot(){
+        const n = document.getElementById('bName').value.trim();
+        const d = document.getElementById('bDate').value;
+        const t = document.getElementById('bTime').value;
+        const s = document.getElementById('bSrv').value;
+        document.getElementById('bOut').textContent = 'התור נקבע עבור ' + n + ' · ' + s + ' בתאריך ' + d + ' בשעה ' + t + '.';
+      }`;
+          }
+
           return `<!DOCTYPE html>
 <html lang="he" dir="rtl">
 <head>
@@ -1023,6 +1104,7 @@
     .hero h1{font-size:clamp(1.6rem,4vw,2.2rem);font-weight:800;margin-bottom:6px;color:${pal.ac}}
     .hero p,.subcard p,.box p{color:${pal.mute};font-size:.93rem}
     .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:12px}
+    .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
     .grid3-inp{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
     .subcard{background:${pal.sub};border:1px solid ${pal.bd};border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px}
     .subcard strong{color:${pal.ac2};font-size:1.05rem;margin-top:auto}
@@ -1030,81 +1112,87 @@
     input,select{width:100%;padding:10px;margin-top:4px;border-radius:9px;border:1px solid ${pal.bd};background:${pal.card};color:${pal.ink};font:inherit}
     .btn-s{margin-top:14px;background:${pal.ac};color:#fff;border:0;border-radius:9px;padding:10px 18px;font-weight:600;cursor:pointer}
     .res{margin-top:10px;font-weight:700;color:${pal.ac}}
+    .row{display:flex;gap:10px;flex-wrap:wrap}
     footer{background:${pal.sub};border-top:1px solid ${pal.bd};padding:18px 20px;text-align:center;font-size:.82rem;color:${pal.mute}}
   </style>
 </head>
 <body>
-  <header><nav><strong>${esc(st.title)}</strong><span>שירותים · קביעת תור</span></nav></header>
+  <header><nav><strong>${esc(st.title)}</strong><span>ראשי · שירותים</span></nav></header>
   <main>
     <section class="hero">
       <h1>${esc(st.title)}</h1>
       <p>${esc(st.subtitle)}</p>
     </section>
-    <section class="box">
-      <h2>שירותים ומחירים</h2>
-      <div class="grid3">${cardsHtml}</div>
-    </section>
-    <section class="box">
-      <h2>קביעת תור</h2>
-      <form onsubmit="event.preventDefault();bookAppointment();">
-        <div class="grid3-inp">
-          <label>שם מלא<input type="text" id="bName" required placeholder="הכנס שם"></label>
-          <label>תאריך<input type="date" id="bDate" required></label>
-          <label>שעה
-            <select id="bTime">
-              <option>09:30</option>
-              <option>11:00</option>
-              <option>13:30</option>
-              <option>16:00</option>
-              <option>18:00</option>
-            </select>
-          </label>
-        </div>
-        <label>שירות
-          <select id="bSrv">
-            ${(st.services || []).map((srv) => `<option>${esc(srv.name)} (${esc(srv.price)})</option>`).join("")}
-          </select>
-        </label>
-        <button type="submit" class="btn-s">אשר תור</button>
-        <p id="bOut" class="res" role="status"></p>
-      </form>
-    </section>
+    ${bodySections}
     ${extraHtml}
   </main>
   <footer>Vino AI · נגישות (ת"י 5568) · הגנת הפרטיות · ביטול עסקה (14 יום)</footer>
-  <script>
-    function bookAppointment(){
-      const n = document.getElementById('bName').value.trim();
-      const d = document.getElementById('bDate').value;
-      const t = document.getElementById('bTime').value;
-      const s = document.getElementById('bSrv').value;
-      document.getElementById('bOut').textContent = 'התור נקבע עבור ' + n + ' · ' + s + ' בתאריך ' + d + ' בשעה ' + t + '.';
-    }
-  <\/script>
+  <script>${scriptCode}<\/script>
 </body>
 </html>`;
         }
 
         function updateSite(q) {
-          const isStyleOnly = /^(תעשה\s+את\s+זה\s+)?(צבעוני|צבעים|כהה|בהיר|יפה)(\s+ויפה)?$/i.test(q.trim());
-          if (!store.siteState || !isStyleOnly) {
-            store.siteState = createSiteState(q);
+          const clean = String(q || "").trim();
+          const isStyleOnly = /^(תעשה\s+את\s+זה\s+)?(צבעוני|צבעים|כהה|בהיר|יפה)(\s+ויפה)?$/i.test(clean);
+          const addMatch = clean.match(/הוסף\s+(?:סקשן|חלק|קטע)?\s*(.+)/i);
+
+          if (!store.siteState || (!isStyleOnly && !addMatch)) {
+            store.siteState = createSiteState(clean);
           }
 
-          if (/צבעוני|צבעים|יפה/i.test(q)) {
+          if (/צבעוני|צבעים|יפה/i.test(clean)) {
             store.siteState.theme = "colorful";
-          } else if (/כהה|dark/i.test(q)) {
+          } else if (/כהה|dark/i.test(clean)) {
             store.siteState.theme = "dark";
-          } else if (/בהיר|נקי|תורים|בלי\s+תמונה/i.test(q) && !/צבעוני/i.test(q)) {
+          } else if (/בהיר|נקי|תורים|בלי\s+תמונה/i.test(clean) && !/צבעוני/i.test(clean)) {
             store.siteState.theme = "warm";
+          }
+
+          if (addMatch && addMatch[1]) {
+            store.siteState.extraSections = store.siteState.extraSections || [];
+            store.siteState.extraSections.push({
+              title: addMatch[1].trim().slice(0, 42),
+              body: "חלק חדש שנוסף לעמוד לפי הבקשה שלך."
+            });
           }
 
           store.siteHtml = renderSite(store.siteState);
           store.previewHidden = false;
           applyUi();
-          return store.siteState.theme === "colorful"
-            ? "הפכתי את העיצוב לצבעוני וחיוני והצגתי אותו בתצוגה המקדימה."
-            : "בניתי את אתר התורים והצגתי אותו בתצוגה המקדימה.";
+
+          if (addMatch && addMatch[1]) {
+            return `הוספתי את החלק "${addMatch[1].trim()}" לעמוד ועדכנתי את התצוגה המקדימה.`;
+          }
+          if (store.siteState.theme === "colorful") {
+            return "עדכנתי את העיצוב לצבעוני וחיוני והצגתי בתצוגה המקדימה.";
+          }
+          return "האתר נבנה והוצג בתצוגה המקדימה.";
+        }
+
+        function vinoCoreReply(q, proj) {
+          const clean = String(q || "").trim();
+          const mode = store.model || "vino-core";
+          const projPrefix = proj && proj.instructions ? `[${proj.name}] ` : "";
+          const memSuffix = store.memory ? `\n\nזיכרון פעיל: ${store.memory.slice(0, 120)}` : "";
+
+          if (/איך\s+לשפר|באג|שגיא|קוד|אתר/i.test(clean)) {
+            return (
+              projPrefix +
+              `מצב ${mode}:\n` +
+              "1. שמור על קוד מאוחד שמעדכן מצב מסודר במקום לשכתב הכול בכל לחיצה.\n" +
+              "2. בדוק את העמוד גם בתצוגת מחשב וגם בתצוגת מובייל.\n" +
+              "3. הורד עותק HTML כשאתה מרוצה מהתוצאה." +
+              memSuffix
+            );
+          }
+
+          return (
+            projPrefix +
+            `קיבלתי (${mode}): "${clean}".\n` +
+            "אפשר לבקש לבנות אתר תורים, מחשבון, לשנות ל'צבעוני', להוסיף חלק ('הוסף...') או ליצור איור מקומי ('צור תמונה...')." +
+            memSuffix
+          );
         }
 
         function send(regenerate = false) {
@@ -1128,19 +1216,24 @@
           const q = c.messages[c.messages.length - 1]?.content || "";
 
           if (isImageRequest(q)) {
-            const desc = q.replace(/^(צור|תיצור|צייר|תצייר)\s*(לי\s*)?(תמונה\s*(של\s*)?)?|תמונה\s+של/i, "").trim() || "ילד";
+            const desc =
+              q
+                .replace(/^(צור|תיצור|צייר|תצייר)\s*(לי\s*)?(תמונה|איור)\s*(של\s*)?|תמונה\s+של|איור\s+של/i, "")
+                .trim() || "איור מקומי";
             c.messages.push({
               role: "assistant",
-              content: "תמונה עבור: " + desc,
-              imgUrls: imageCandidates(desc)
+              content: "איור מקומי עבור: " + desc,
+              imgDataUrl: createNativeArtwork(desc)
             });
-          } else if (/בנה|תיבנה|צור|תיצור|תעצב|עצב|צבעוני|צבעים|כהה|בהיר|יפה|אתר|תור|תורים|בלי\s+תמונה|html/i.test(q)) {
+          } else if (
+            /בנה|תיבנה|צור|תיצור|תעצב|עצב|צבעוני|צבעים|כהה|בהיר|יפה|הוסף|אתר|תור|תורים|מחשבון|בלי\s+תמונה|html/i.test(
+              q
+            )
+          ) {
             c.messages.push({ role: "assistant", content: updateSite(q) });
           } else {
-            c.messages.push({
-              role: "assistant",
-              content: `קיבלתי: "${q}". אפשר לבקש לבנות אתר תורים, לשנות צבעים ("תעשה את זה צבעוני") או ליצור תמונה ("צור לי תמונה של...").`
-            });
+            const proj = store.projects.find((p) => p.id === c.projId);
+            c.messages.push({ role: "assistant", content: vinoCoreReply(q, proj) });
           }
 
           save();
