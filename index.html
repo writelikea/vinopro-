@@ -563,3 +563,736 @@
       </aside>
 
       <main class="main">
+        <header class="top">
+          <div class="row">
+            <button type="button" class="btn" id="menuBtn" aria-label="תפריט">☰</button>
+            <select class="inp" id="modelSel" aria-label="מודל">
+              <option value="smart">Vino Smart</option>
+              <option value="fast">Vino Fast</option>
+              <option value="code">Vino Code</option>
+            </select>
+            <button type="button" class="btn" id="showPrevBtn" hidden>הצג אתר</button>
+          </div>
+          <div class="row">
+            <button type="button" class="btn" id="langBtn">EN / עב</button>
+            <button type="button" class="btn" id="themeBtn">כהה / בהיר</button>
+          </div>
+        </header>
+
+        <div class="split">
+          <section class="chat" aria-label="צ'אט">
+            <div class="msgs" id="msgs" aria-live="polite"></div>
+            <div class="comp">
+              <div class="comp-box">
+                <div id="fileTag" style="font-size: 0.8rem; color: var(--ac)" hidden></div>
+                <textarea
+                  id="prompt"
+                  rows="2"
+                  aria-label="הודעה"
+                  placeholder="בקש לבנות אתר תורים, לשנות צבעים, ליצור תמונה או לשאול שאלה..."
+                ></textarea>
+                <div class="row between">
+                  <div class="row">
+                    <input type="file" id="fileIn" hidden accept=".txt,.md,.csv,.json,.js,.py,.html,.css,.sql" />
+                    <button type="button" class="btn" id="attachBtn">צרף קובץ</button>
+                    <button type="button" class="btn" id="regenBtn">נסה שוב</button>
+                  </div>
+                  <button type="button" class="btn-p" id="sendBtn">שלח</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="prev" id="prevCol" aria-label="תצוגה מקדימה">
+            <div class="pbar">
+              <div class="row">
+                <button type="button" class="btn on" id="devD">מחשב</button>
+                <button type="button" class="btn" id="devM">מובייל</button>
+                <button type="button" class="btn" id="codeBtn">קוד</button>
+              </div>
+              <div class="row">
+                <button type="button" class="btn" id="copyCodeBtn">העתק</button>
+                <button type="button" class="btn-p" id="dlCodeBtn">הורד HTML</button>
+                <button type="button" class="btn" id="hidePrevBtn">הסתר</button>
+              </div>
+            </div>
+            <div class="stage" id="stage">
+              <iframe id="frame" title="תצוגה מקדימה" sandbox="allow-scripts allow-forms"></iframe>
+            </div>
+            <div class="codepane" id="codePane" hidden>
+              <textarea id="codeArea" spellcheck="false" aria-label="קוד HTML"></textarea>
+              <div class="row" style="padding: 8px">
+                <button type="button" class="btn-p" id="applyCodeBtn">החל שינויים</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <footer class="foot">
+      <span>Vino AI · נגישות (ת"י 5568), הגנת הפרטיות והגנת הצרכן</span>
+      <div class="row">
+        <button type="button" class="lnk" data-legal="a11y">הצהרת נגישות</button>
+        <button type="button" class="lnk" data-legal="privacy">מדיניות פרטיות</button>
+        <button type="button" class="lnk" data-legal="cancel">ביטול עסקה (14 יום)</button>
+      </div>
+    </footer>
+
+    <dialog class="modal" id="modal">
+      <div class="mc">
+        <div class="row between">
+          <strong id="modalTitle"></strong>
+          <button type="button" class="btn" id="closeModalBtn" aria-label="סגור">✕</button>
+        </div>
+        <div id="modalBody"></div>
+      </div>
+    </dialog>
+
+    <script>
+      (function () {
+        "use strict";
+
+        let store = {
+          user: { name: "אורח", email: "" },
+          model: "smart",
+          memory: "",
+          projects: [],
+          chats: [],
+          activeChatId: null,
+          activeProjId: null,
+          siteState: null,
+          siteHtml: "",
+          previewHidden: false,
+          lang: "he",
+          theme: "light"
+        };
+
+        try {
+          const saved = JSON.parse(localStorage.getItem("vino_ai_fixed_v2") || "null");
+          if (saved) {
+            store = { ...store, ...saved, user: { ...store.user, ...(saved.user || {}) } };
+          }
+        } catch (_) {}
+
+        function save() {
+          try {
+            localStorage.setItem("vino_ai_fixed_v2", JSON.stringify(store));
+          } catch (_) {}
+        }
+
+        const $ = (id) => document.getElementById(id);
+        let attached = null;
+
+        function esc(s) {
+          return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+          }[c]));
+        }
+
+        const EMPTY_FRAME =
+          '<!DOCTYPE html><html lang="he" dir="rtl"><body style="margin:0;display:grid;place-items:center;height:100vh;background:#faf9f6;color:#57534e;font-family:Heebo,sans-serif;text-align:center;padding:24px"><div><h2 style="color:#1c1917;margin-bottom:6px">תצוגה מקדימה</h2><p>בקש לבנות אתר תורים, לשנות צבעים או ליצור תמונה.</p></div></body></html>';
+
+        function applyUi() {
+          document.documentElement.lang = store.lang;
+          document.documentElement.dir = store.lang === "he" ? "rtl" : "ltr";
+          document.body.dataset.theme = store.theme;
+          $("prevCol").hidden = !!store.previewHidden;
+          $("showPrevBtn").hidden = !store.previewHidden;
+          $("modelSel").value = store.model || "smart";
+          $("userInfo").textContent = store.user.name;
+          $("frame").srcdoc = store.siteHtml || EMPTY_FRAME;
+          $("codeArea").value = store.siteHtml || "";
+        }
+
+        function activeChat() {
+          return store.chats.find((c) => c.id === store.activeChatId) || null;
+        }
+
+        function newChat() {
+          const c = {
+            id: "c_" + Date.now(),
+            projId: store.activeProjId,
+            title: "שיחה חדשה",
+            messages: []
+          };
+          store.chats.unshift(c);
+          store.activeChatId = c.id;
+          save();
+          renderChats();
+          renderMsgs();
+        }
+
+        function ensureChat() {
+          const filtered = store.chats.filter((c) => store.activeProjId === null || c.projId === store.activeProjId);
+          if (!filtered.length) {
+            newChat();
+            return;
+          }
+          if (!filtered.some((c) => c.id === store.activeChatId)) {
+            store.activeChatId = filtered[0].id;
+          }
+          renderChats();
+          renderMsgs();
+        }
+
+        function renderChats() {
+          const el = $("chatList");
+          el.innerHTML = "";
+          const list = store.chats.filter((c) => store.activeProjId === null || c.projId === store.activeProjId);
+          list.forEach((c) => {
+            const row = document.createElement("div");
+            row.className = "item" + (c.id === store.activeChatId ? " on" : "");
+            row.innerHTML = `<span>${esc(c.title)}</span><button type="button" aria-label="מחק">✕</button>`;
+            row.querySelector("span").onclick = () => {
+              store.activeChatId = c.id;
+              save();
+              renderChats();
+              renderMsgs();
+            };
+            row.querySelector("button").onclick = (e) => {
+              e.stopPropagation();
+              store.chats = store.chats.filter((x) => x.id !== c.id);
+              save();
+              ensureChat();
+            };
+            el.appendChild(row);
+          });
+        }
+
+        function renderProjects() {
+          const el = $("projList");
+          el.innerHTML = "";
+          const all = document.createElement("div");
+          all.className = "item" + (store.activeProjId === null ? " on" : "");
+          all.innerHTML = `<span>כל השיחות</span>`;
+          all.onclick = () => {
+            store.activeProjId = null;
+            save();
+            renderProjects();
+            ensureChat();
+          };
+          el.appendChild(all);
+
+          store.projects.forEach((p) => {
+            const row = document.createElement("div");
+            row.className = "item" + (store.activeProjId === p.id ? " on" : "");
+            row.innerHTML = `<span>${esc(p.name)}</span><button type="button" aria-label="מחק">✕</button>`;
+            row.querySelector("span").onclick = () => {
+              store.activeProjId = p.id;
+              save();
+              renderProjects();
+              ensureChat();
+            };
+            row.querySelector("button").onclick = (e) => {
+              e.stopPropagation();
+              store.projects = store.projects.filter((x) => x.id !== p.id);
+              if (store.activeProjId === p.id) store.activeProjId = null;
+              save();
+              renderProjects();
+              ensureChat();
+            };
+            el.appendChild(row);
+          });
+        }
+
+        function translateImagePrompt(heDesc) {
+          const dict = [
+            ["ילד", "happy boy"],
+            ["ילדה", "happy girl"],
+            ["כלב", "cute dog"],
+            ["חתול", "cute cat"],
+            ["אוטו", "modern car"],
+            ["מכונית", "modern car"],
+            ["ים", "ocean beach sunset"],
+            ["עיר", "modern city"],
+            ["סטודיו", "modern creative studio"],
+            ["ספר", "barbershop interior"],
+            ["אוכל", "delicious food"]
+          ];
+          let out = String(heDesc || "").trim();
+          for (const [he, en] of dict) {
+            if (out.includes(he)) {
+              out = en;
+              break;
+            }
+          }
+          return encodeURIComponent(out + ", high quality photography, natural light");
+        }
+
+        function imageCandidates(desc) {
+          const seed = Math.floor(Math.random() * 999999);
+          const q = translateImagePrompt(desc);
+          return [
+            `https://image.pollinations.ai/prompt/${q}?width=768&height=440&nologo=true&seed=${seed}`,
+            `https://loremflickr.com/768/440/${q.split("%20")[0]}?lock=${seed}`
+          ];
+        }
+
+        function renderMsgs() {
+          const box = $("msgs");
+          box.innerHTML = "";
+          const c = activeChat();
+          if (!c || !c.messages.length) {
+            box.innerHTML = `
+              <div class="welcome">
+                <h1>שלום, ${esc(store.user.name)}</h1>
+                <p>בחר דוגמה או כתוב בקשה לבניית אתר תורים, עיצוב צבעוני או תמונה.</p>
+                <div class="cards">
+                  <button type="button" class="card-q" data-q="בנה אתר קביעת תורים לספרות עם בחירת שירות, תאריך ושעה">אתר קביעת תורים לספרות</button>
+                  <button type="button" class="card-q" data-q="תעשה את זה צבעוני ויפה">שנה את העיצוב לצבעוני</button>
+                  <button type="button" class="card-q" data-q="צור לי תמונה של ילד">צור תמונה של ילד</button>
+                  <button type="button" class="card-q" data-q="בנה אתר קביעת תורים בלי תמונה">אתר תורים בלי תמונה</button>
+                </div>
+              </div>`;
+            box.querySelectorAll(".card-q").forEach((b) => {
+              b.onclick = () => {
+                $("prompt").value = b.dataset.q;
+                send(false);
+              };
+            });
+            return;
+          }
+
+          c.messages.forEach((m, i) => {
+            const card = document.createElement("div");
+            card.className = "msg" + (m.role === "user" ? " me" : "");
+            card.innerHTML = `
+              <div class="msg-top">
+                <span class="msg-head">${m.role === "user" ? "אתה" : "✳ Vino AI"}</span>
+                <div class="msg-acts">
+                  <button type="button" class="btn cp">העתק</button>
+                  <button type="button" class="btn ed">ערוך</button>
+                </div>
+              </div>
+              <div class="bub"></div>`;
+            const bub = card.querySelector(".bub");
+            bub.textContent = m.content;
+
+            if (Array.isArray(m.imgUrls) && m.imgUrls.length) {
+              const img = document.createElement("img");
+              img.className = "gen";
+              img.alt = m.content;
+              let idx = 0;
+              img.onerror = () => {
+                idx += 1;
+                if (idx < m.imgUrls.length) {
+                  img.src = m.imgUrls[idx];
+                } else {
+                  img.remove();
+                  const note = document.createElement("div");
+                  note.style.cssText = "margin-top:8px;color:var(--mute);font-size:.85rem";
+                  note.textContent = "לא הצלחתי לטעון תמונה חיצונית כרגע (ייתכן חסימת רשת בדפדפן). נסה 'נסה שוב'.";
+                  bub.appendChild(note);
+                }
+              };
+              img.src = m.imgUrls[0];
+              bub.appendChild(img);
+            }
+
+            card.querySelector(".cp").onclick = () => navigator.clipboard?.writeText(m.content);
+            card.querySelector(".ed").onclick = () => {
+              const next = prompt("ערוך הודעה:", m.content);
+              if (next && next.trim()) {
+                c.messages[i].content = next.trim();
+                save();
+                renderMsgs();
+              }
+            };
+            box.appendChild(card);
+          });
+          box.scrollTop = box.scrollHeight;
+        }
+
+        function isImageRequest(q) {
+          const s = String(q || "").trim();
+          if (/בלי\s+תמונה|ללא\s+תמונה|אתר\s+לא\s+תמונה/i.test(s)) return false;
+          return /^(צור|תיצור|צייר|תצייר|תמונה\s+של|generate\s+image)/i.test(s) || /\bתמונה\s+של\b/i.test(s);
+        }
+
+        function createSiteState(q) {
+          const s = String(q || "").trim();
+          const noImg = /בלי\s+תמונה|ללא\s+תמונה|אתר\s+לא\s+תמונה/i.test(s);
+          const isBooking = /תור|תורים|ספר|מספרה|קליניקה|הזמנה/i.test(s);
+          const brandMatch = s.match(/\b[A-Z0-9]{4,24}\b/);
+
+          let title = "קביעת תורים אונליין";
+          if (brandMatch) {
+            title = `${brandMatch[0]} — קביעת תורים`;
+          } else if (noImg) {
+            title = isBooking ? "קביעת תורים (ללא תמונות)" : "עמוד נקי (ללא תמונות)";
+          } else if (isBooking) {
+            title = "מערכת קביעת תורים";
+          } else {
+            title =
+              s
+                .replace(/^(בנה|תיבנה|צור|תיצור|תעצב|עצב|לי|אתר|דף\s*נחיתה)\s+/gi, "")
+                .trim()
+                .slice(0, 44) || "האתר שלי";
+          }
+
+          return {
+            title,
+            subtitle: noImg
+              ? "גרסה נקייה ומהירה ללא תמונות — בחר שירות, תאריך ושעה ואשר תור."
+              : "בחר שירות, תאריך ושעה וקבל אישור תור מיידי.",
+            theme: "warm",
+            services: [
+              { name: "טיפול / שירות 30 דק׳", desc: "מהיר, מדויק ומסודר", price: "80 ₪" },
+              { name: "טיפול / שירות מלא 45 דק׳", desc: "חבילה מלאה ומוקפדת", price: "110 ₪" },
+              { name: "חבילת VIP 60 דק׳", desc: "טיפול מקיף וזמינות מועדפת", price: "150 ₪" }
+            ],
+            extraSections: []
+          };
+        }
+
+        function renderSite(st) {
+          const palettes = {
+            warm: {
+              bg: "#faf9f6",
+              card: "#ffffff",
+              sub: "#f4f2ed",
+              ink: "#1c1917",
+              mute: "#57534e",
+              bd: "#e5e2dc",
+              ac: "#c96442",
+              ac2: "#b35535"
+            },
+            colorful: {
+              bg: "linear-gradient(135deg,#fff1f2 0%,#fef3c7 50%,#e0f2fe 100%)",
+              card: "#ffffff",
+              sub: "#faf5ff",
+              ink: "#18181b",
+              mute: "#52525b",
+              bd: "#e9d5ff",
+              ac: "#7c3aed",
+              ac2: "#ec4899"
+            },
+            dark: {
+              bg: "#141413",
+              card: "#222220",
+              sub: "#2a2a27",
+              ink: "#f5f5f4",
+              mute: "#a8a29e",
+              bd: "#3a3a35",
+              ac: "#f97316",
+              ac2: "#fb923c"
+            }
+          };
+          const pal = palettes[st.theme] || palettes.warm;
+
+          const cardsHtml = (st.services || [])
+            .map(
+              (srv) => `
+              <div class="subcard">
+                <h3>${esc(srv.name)}</h3>
+                <p>${esc(srv.desc)}</p>
+                <strong>${esc(srv.price)}</strong>
+              </div>`
+            )
+            .join("");
+
+          const extraHtml = (st.extraSections || [])
+            .map(
+              (sec) => `
+              <section class="box">
+                <h2>${esc(sec.title)}</h2>
+                <p>${esc(sec.body)}</p>
+              </section>`
+            )
+            .join("");
+
+          return `<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${esc(st.title)}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:Heebo,system-ui,sans-serif;background:${pal.bg};color:${pal.ink};line-height:1.65;min-height:100vh}
+    header{background:${pal.card};border-bottom:1px solid ${pal.bd};padding:14px 20px}
+    nav{max-width:980px;margin:0 auto;display:flex;justify-content:space-between;align-items:center}
+    main{max-width:980px;margin:0 auto;padding:24px 20px 48px;display:grid;gap:18px}
+    .hero,.box{background:${pal.card};border:1px solid ${pal.bd};border-radius:14px;padding:22px;box-shadow:0 4px 16px rgba(0,0,0,.04)}
+    .hero h1{font-size:clamp(1.6rem,4vw,2.2rem);font-weight:800;margin-bottom:6px;color:${pal.ac}}
+    .hero p,.subcard p,.box p{color:${pal.mute};font-size:.93rem}
+    .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:12px}
+    .grid3-inp{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+    .subcard{background:${pal.sub};border:1px solid ${pal.bd};border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px}
+    .subcard strong{color:${pal.ac2};font-size:1.05rem;margin-top:auto}
+    label{display:block;font-weight:600;margin-top:10px;font-size:.9rem}
+    input,select{width:100%;padding:10px;margin-top:4px;border-radius:9px;border:1px solid ${pal.bd};background:${pal.card};color:${pal.ink};font:inherit}
+    .btn-s{margin-top:14px;background:${pal.ac};color:#fff;border:0;border-radius:9px;padding:10px 18px;font-weight:600;cursor:pointer}
+    .res{margin-top:10px;font-weight:700;color:${pal.ac}}
+    footer{background:${pal.sub};border-top:1px solid ${pal.bd};padding:18px 20px;text-align:center;font-size:.82rem;color:${pal.mute}}
+  </style>
+</head>
+<body>
+  <header><nav><strong>${esc(st.title)}</strong><span>שירותים · קביעת תור</span></nav></header>
+  <main>
+    <section class="hero">
+      <h1>${esc(st.title)}</h1>
+      <p>${esc(st.subtitle)}</p>
+    </section>
+    <section class="box">
+      <h2>שירותים ומחירים</h2>
+      <div class="grid3">${cardsHtml}</div>
+    </section>
+    <section class="box">
+      <h2>קביעת תור</h2>
+      <form onsubmit="event.preventDefault();bookAppointment();">
+        <div class="grid3-inp">
+          <label>שם מלא<input type="text" id="bName" required placeholder="הכנס שם"></label>
+          <label>תאריך<input type="date" id="bDate" required></label>
+          <label>שעה
+            <select id="bTime">
+              <option>09:30</option>
+              <option>11:00</option>
+              <option>13:30</option>
+              <option>16:00</option>
+              <option>18:00</option>
+            </select>
+          </label>
+        </div>
+        <label>שירות
+          <select id="bSrv">
+            ${(st.services || []).map((srv) => `<option>${esc(srv.name)} (${esc(srv.price)})</option>`).join("")}
+          </select>
+        </label>
+        <button type="submit" class="btn-s">אשר תור</button>
+        <p id="bOut" class="res" role="status"></p>
+      </form>
+    </section>
+    ${extraHtml}
+  </main>
+  <footer>Vino AI · נגישות (ת"י 5568) · הגנת הפרטיות · ביטול עסקה (14 יום)</footer>
+  <script>
+    function bookAppointment(){
+      const n = document.getElementById('bName').value.trim();
+      const d = document.getElementById('bDate').value;
+      const t = document.getElementById('bTime').value;
+      const s = document.getElementById('bSrv').value;
+      document.getElementById('bOut').textContent = 'התור נקבע עבור ' + n + ' · ' + s + ' בתאריך ' + d + ' בשעה ' + t + '.';
+    }
+  <\/script>
+</body>
+</html>`;
+        }
+
+        function updateSite(q) {
+          const isStyleOnly = /^(תעשה\s+את\s+זה\s+)?(צבעוני|צבעים|כהה|בהיר|יפה)(\s+ויפה)?$/i.test(q.trim());
+          if (!store.siteState || !isStyleOnly) {
+            store.siteState = createSiteState(q);
+          }
+
+          if (/צבעוני|צבעים|יפה/i.test(q)) {
+            store.siteState.theme = "colorful";
+          } else if (/כהה|dark/i.test(q)) {
+            store.siteState.theme = "dark";
+          } else if (/בהיר|נקי|תורים|בלי\s+תמונה/i.test(q) && !/צבעוני/i.test(q)) {
+            store.siteState.theme = "warm";
+          }
+
+          store.siteHtml = renderSite(store.siteState);
+          store.previewHidden = false;
+          applyUi();
+          return store.siteState.theme === "colorful"
+            ? "הפכתי את העיצוב לצבעוני וחיוני והצגתי אותו בתצוגה המקדימה."
+            : "בניתי את אתר התורים והצגתי אותו בתצוגה המקדימה.";
+        }
+
+        function send(regenerate = false) {
+          const c = activeChat();
+          if (!c) return;
+
+          if (regenerate) {
+            if (!c.messages.length) return;
+            if (c.messages[c.messages.length - 1].role === "assistant") c.messages.pop();
+          } else {
+            const raw = $("prompt").value.trim();
+            if (!raw && !attached) return;
+            const full = attached ? `${raw}\n\n[קובץ: ${attached.name}]\n${attached.text}`.trim() : raw;
+            c.messages.push({ role: "user", content: full });
+            if (c.title === "שיחה חדשה" && raw) c.title = raw.slice(0, 32);
+            $("prompt").value = "";
+            attached = null;
+            $("fileTag").hidden = true;
+          }
+
+          const q = c.messages[c.messages.length - 1]?.content || "";
+
+          if (isImageRequest(q)) {
+            const desc = q.replace(/^(צור|תיצור|צייר|תצייר)\s*(לי\s*)?(תמונה\s*(של\s*)?)?|תמונה\s+של/i, "").trim() || "ילד";
+            c.messages.push({
+              role: "assistant",
+              content: "תמונה עבור: " + desc,
+              imgUrls: imageCandidates(desc)
+            });
+          } else if (/בנה|תיבנה|צור|תיצור|תעצב|עצב|צבעוני|צבעים|כהה|בהיר|יפה|אתר|תור|תורים|בלי\s+תמונה|html/i.test(q)) {
+            c.messages.push({ role: "assistant", content: updateSite(q) });
+          } else {
+            c.messages.push({
+              role: "assistant",
+              content: `קיבלתי: "${q}". אפשר לבקש לבנות אתר תורים, לשנות צבעים ("תעשה את זה צבעוני") או ליצור תמונה ("צור לי תמונה של...").`
+            });
+          }
+
+          save();
+          renderChats();
+          renderMsgs();
+        }
+
+        $("sendBtn").onclick = () => send(false);
+        $("regenBtn").onclick = () => send(true);
+        $("prompt").onkeydown = (e) => {
+          if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            send(false);
+          }
+        };
+
+        $("modelSel").onchange = () => {
+          store.model = $("modelSel").value;
+          save();
+          applyUi();
+        };
+
+        $("newChatBtn").onclick = newChat;
+
+        $("addProjBtn").onclick = () => {
+          const name = $("projNameIn").value.trim();
+          if (!name) return;
+          store.projects.unshift({ id: "p_" + Date.now(), name, instructions: $("projInstIn").value.trim() });
+          $("projNameIn").value = "";
+          $("projInstIn").value = "";
+          save();
+          renderProjects();
+        };
+
+        $("attachBtn").onclick = () => $("fileIn").click();
+        $("fileIn").onchange = (e) => {
+          const f = e.target.files?.[0];
+          if (!f) return;
+          const r = new FileReader();
+          r.onload = () => {
+            attached = { name: f.name, text: String(r.result || "").slice(0, 10000) };
+            $("fileTag").hidden = false;
+            $("fileTag").textContent = "קובץ: " + f.name;
+          };
+          r.readAsText(f);
+        };
+
+        $("hidePrevBtn").onclick = () => {
+          store.previewHidden = true;
+          save();
+          applyUi();
+        };
+        $("showPrevBtn").onclick = () => {
+          store.previewHidden = false;
+          save();
+          applyUi();
+        };
+        $("devD").onclick = () => {
+          $("stage").classList.remove("mobile");
+          $("devD").classList.add("on");
+          $("devM").classList.remove("on");
+        };
+        $("devM").onclick = () => {
+          $("stage").classList.add("mobile");
+          $("devM").classList.add("on");
+          $("devD").classList.remove("on");
+        };
+        $("codeBtn").onclick = () => {
+          const show = $("codePane").hidden;
+          $("codePane").hidden = !show;
+          $("stage").hidden = show;
+          $("codeBtn").classList.toggle("on", show);
+        };
+        $("applyCodeBtn").onclick = () => {
+          store.siteHtml = $("codeArea").value;
+          save();
+          applyUi();
+          $("codePane").hidden = true;
+          $("stage").hidden = false;
+          $("codeBtn").classList.remove("on");
+        };
+        $("copyCodeBtn").onclick = () => navigator.clipboard?.writeText(store.siteHtml || "");
+        $("dlCodeBtn").onclick = () => {
+          const blob = new Blob([store.siteHtml || EMPTY_FRAME], { type: "text/html;charset=utf-8" });
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = "index.html";
+          a.click();
+        };
+
+        document.querySelectorAll("[data-legal]").forEach((btn) => {
+          btn.onclick = () => {
+            const k = btn.dataset.legal;
+            if (k === "a11y") {
+              $("modalTitle").textContent = 'הצהרת נגישות (ת"י 5568)';
+              $("modalBody").innerHTML = "<p>האתר מותאם לתקן ישראלי ת\"י 5568 כולל ניגודיות ברורה ותמיכה במקלדת.</p>";
+            } else if (k === "privacy") {
+              $("modalTitle").textContent = "מדיניות פרטיות";
+              $("modalBody").innerHTML = "<p>כל הנתונים נשמרים מקומית בדפדפן שלך בלבד.</p>";
+            } else {
+              $("modalTitle").textContent = "ביטול עסקה (14 יום)";
+              $("modalBody").innerHTML = "<p>בהתאם לחוק הגנת הצרכן, ניתן לבטל עסקה בתוך 14 יום.</p>";
+            }
+            $("modal").showModal();
+          };
+        });
+
+        $("memoryBtn").onclick = () => {
+          $("modalTitle").textContent = "זיכרון אישי";
+          $("modalBody").innerHTML = `<textarea class="inp" id="memArea" rows="5">${esc(store.memory || "")}</textarea><button type="button" class="btn-p" id="saveMemBtn">שמור</button>`;
+          $("saveMemBtn").onclick = () => {
+            store.memory = $("memArea").value;
+            save();
+            $("modal").close();
+          };
+          $("modal").showModal();
+        };
+
+        $("authBtn").onclick = () => {
+          $("modalTitle").textContent = "חשבון";
+          $("modalBody").innerHTML = `
+            <label>שם<input class="inp" id="uNameIn" value="${esc(store.user.name)}"></label>
+            <label>אימייל<input class="inp" id="uMailIn" value="${esc(store.user.email)}"></label>
+            <button type="button" class="btn-p" id="saveUserBtn">שמור</button>`;
+          $("saveUserBtn").onclick = () => {
+            store.user.name = $("uNameIn").value.trim() || "אורח";
+            store.user.email = $("uMailIn").value.trim();
+            save();
+            applyUi();
+            renderMsgs();
+            $("modal").close();
+          };
+          $("modal").showModal();
+        };
+
+        $("closeModalBtn").onclick = () => $("modal").close();
+        $("menuBtn").onclick = () => $("sb").classList.toggle("open");
+        $("themeBtn").onclick = () => {
+          store.theme = store.theme === "dark" ? "light" : "dark";
+          save();
+          applyUi();
+        };
+        $("langBtn").onclick = () => {
+          store.lang = store.lang === "he" ? "en" : "he";
+          save();
+          applyUi();
+        };
+
+        applyUi();
+        renderProjects();
+        ensureChat();
+      })();
+    </script>
+  </body>
+</html>
