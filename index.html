@@ -368,4 +368,930 @@
       }
 
       .pbar {
-        padding: 1
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--bd);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .stage {
+        flex: 1;
+        display: flex;
+        justify-content: center;
+        background: var(--bg);
+        min-height: 0;
+      }
+
+      .stage iframe {
+        width: 100%;
+        height: 100%;
+        border: 0;
+        background: #ffffff;
+      }
+
+      .stage.mobile iframe {
+        width: 390px;
+        max-width: 100%;
+        height: calc(100% - 20px);
+        margin: 10px 0;
+        border-radius: 12px;
+        border: 1px solid var(--bd);
+      }
+
+      .codepane {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+      }
+
+      .codepane textarea {
+        flex: 1;
+        width: 100%;
+        border: 0;
+        background: var(--bg);
+        padding: 12px;
+        resize: none;
+        outline: 0;
+        font: 0.84rem/1.55 ui-monospace, Menlo, Consolas, monospace;
+        direction: ltr;
+        text-align: left;
+      }
+
+      .foot {
+        padding: 8px 18px;
+        background: var(--panel);
+        border-top: 1px solid var(--bd);
+        font-size: 0.78rem;
+        color: var(--mute);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .lnk {
+        background: none;
+        border: 0;
+        color: var(--ac);
+        text-decoration: underline;
+        cursor: pointer;
+        font-size: 0.78rem;
+      }
+
+      dialog.modal {
+        border: 0;
+        background: transparent;
+        margin: auto;
+        max-width: 620px;
+        width: 94%;
+      }
+
+      dialog.modal::backdrop {
+        background: rgba(0, 0, 0, 0.55);
+      }
+
+      .mc {
+        background: var(--panel);
+        color: var(--ink);
+        border: 1px solid var(--bd);
+        border-radius: 12px;
+        padding: 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .plans {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+        gap: 10px;
+      }
+
+      .plan {
+        background: var(--panel2);
+        border: 1px solid var(--bd);
+        border-radius: 10px;
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      @media (max-width: 900px) {
+        .sb {
+          position: fixed;
+          inset-block: 0;
+          inset-inline-start: 0;
+          z-index: 50;
+          transform: translateX(100%);
+          transition: transform 0.2s;
+        }
+        html[dir="ltr"] .sb {
+          transform: translateX(-100%);
+        }
+        .sb.open {
+          transform: none;
+        }
+        .split {
+          flex-direction: column;
+        }
+        .prev {
+          height: 55%;
+          min-width: 0;
+        }
+        .cards {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body data-theme="light">
+    <div class="app">
+      <aside class="sb" id="sb" aria-label="תפריט צד">
+        <div class="row between">
+          <span class="logo">Vino AI</span>
+          <button type="button" class="btn-p" id="newChatBtn">+ שיחה</button>
+        </div>
+
+        <div class="lbl">שיחות</div>
+        <div class="list" id="chatList"></div>
+
+        <div class="lbl">פרויקטים</div>
+        <div class="row">
+          <input class="inp" id="projNameIn" placeholder="שם פרויקט..." style="flex: 1" aria-label="שם פרויקט" />
+          <button type="button" class="btn" id="addProjBtn" aria-label="הוסף פרויקט">+</button>
+        </div>
+        <input class="inp" id="projInstIn" placeholder="הוראות לפרויקט (אופציונלי)..." aria-label="הוראות לפרויקט" />
+        <div class="list" id="projList"></div>
+
+        <div class="sb-foot">
+          <div id="userInfo" style="font-size: 0.82rem; color: var(--mute)"></div>
+          <div class="row">
+            <button type="button" class="btn" id="pricingBtn">תוכניות</button>
+            <button type="button" class="btn" id="memoryBtn">זיכרון</button>
+            <button type="button" class="btn" id="authBtn">חשבון</button>
+          </div>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="top">
+          <div class="row">
+            <button type="button" class="btn" id="menuBtn" aria-label="תפריט">☰</button>
+            <select class="inp" id="modelSel" aria-label="מודל">
+              <option value="sonnet">Vino Sonnet</option>
+              <option value="haiku">Vino Haiku</option>
+              <option value="fable">Vino Fable</option>
+              <option value="opus">Vino Opus (Code)</option>
+              <option value="mythos">Vino Mythos (Pro)</option>
+            </select>
+            <button type="button" class="btn" id="showPrevBtn" hidden>הצג תצוגה מקדימה</button>
+          </div>
+          <div class="row">
+            <button type="button" class="btn" id="langBtn">EN / עב</button>
+            <button type="button" class="btn" id="themeBtn">כהה / בהיר</button>
+          </div>
+        </header>
+
+        <div class="split">
+          <section class="chat" aria-label="צ'אט">
+            <div class="msgs" id="msgs" aria-live="polite"></div>
+            <div class="comp">
+              <div class="comp-box">
+                <div id="fileTag" style="font-size: 0.82rem; color: var(--ac)" hidden></div>
+                <textarea
+                  id="prompt"
+                  rows="2"
+                  aria-label="הודעה"
+                  placeholder="בקש לבנות אתר, צור תמונה של..., או שאל כל שאלה..."
+                ></textarea>
+                <div class="row between">
+                  <div class="row">
+                    <input type="file" id="fileIn" hidden accept=".txt,.md,.csv,.json,.js,.py,.html,.css,.sql" />
+                    <button type="button" class="btn" id="attachBtn">צרף קובץ</button>
+                    <button type="button" class="btn" id="regenBtn">נסה שוב</button>
+                  </div>
+                  <button type="button" class="btn-p" id="sendBtn">שלח</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="prev" id="prevCol" aria-label="תצוגה מקדימה">
+            <div class="pbar">
+              <div class="row">
+                <button type="button" class="btn on" id="devD">מחשב</button>
+                <button type="button" class="btn" id="devM">מובייל</button>
+                <button type="button" class="btn" id="codeBtn">קוד</button>
+              </div>
+              <div class="row">
+                <button type="button" class="btn" id="copyCodeBtn">העתק</button>
+                <button type="button" class="btn-p" id="dlCodeBtn">הורד HTML</button>
+                <button type="button" class="btn" id="hidePrevBtn">הסתר</button>
+              </div>
+            </div>
+            <div class="stage" id="stage">
+              <iframe id="frame" title="תצוגה מקדימה" sandbox="allow-scripts allow-forms"></iframe>
+            </div>
+            <div class="codepane" id="codePane" hidden>
+              <textarea id="codeArea" spellcheck="false" aria-label="קוד HTML"></textarea>
+              <div class="row" style="padding: 8px">
+                <button type="button" class="btn-p" id="applyCodeBtn">החל שינויים</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <footer class="foot">
+      <span>Vino AI · נגישות (ת"י 5568), הגנת הפרטיות והגנת הצרכן</span>
+      <div class="row">
+        <button type="button" class="lnk" data-legal="a11y">הצהרת נגישות</button>
+        <button type="button" class="lnk" data-legal="privacy">מדיניות פרטיות</button>
+        <button type="button" class="lnk" data-legal="cancel">ביטול עסקה (14 יום)</button>
+      </div>
+    </footer>
+
+    <dialog class="modal" id="modal">
+      <div class="mc">
+        <div class="row between">
+          <strong id="modalTitle"></strong>
+          <button type="button" class="btn" id="closeModalBtn" aria-label="סגור">✕</button>
+        </div>
+        <div id="modalBody"></div>
+      </div>
+    </dialog>
+
+    <script>
+      (function () {
+        "use strict";
+
+        const PLANS = {
+          vino: { id: "vino", name: "Vino", price: 0, maxProj: 2, desc: "חינם (0 ₪): צ'אט, בניית אתרים, תמונות וזיכרון אישי." },
+          code: { id: "code", name: "Vino Code", price: 9, maxProj: 10, desc: "9 ₪/חודש: כולל Vino Opus, עריכת קוד ועד 10 פרויקטים." },
+          pro: { id: "pro", name: "Vino Code Pro", price: 19, maxProj: 100, desc: "19 ₪/חודש: כולל Vino Mythos ופרויקטים מרובים." }
+        };
+
+        const MODELS = {
+          sonnet: { tier: "vino", engines: ["openai", "mistral", "llama"], hint: "ענה בצורה ברורה ומסודרת." },
+          haiku: { tier: "vino", engines: ["mistral", "openai", "llama"], hint: "ענה קצר ומהיר." },
+          fable: { tier: "vino", engines: ["openai", "llama", "mistral"], hint: "ענה באופן יצירתי." },
+          opus: { tier: "code", engines: ["openai", "mistral"], hint: "ספק קוד נקי ומלא." },
+          mythos: { tier: "pro", engines: ["openai", "mistral"], hint: "פרק משימות לשלבים ברורים." }
+        };
+
+        let store = {
+          user: { name: "אורח", email: "", plan: "vino" },
+          memory: "",
+          projects: [],
+          chats: [],
+          activeChatId: null,
+          activeProjId: null,
+          siteHtml: "",
+          previewHidden: false,
+          lang: "he",
+          theme: "light"
+        };
+
+        try {
+          const saved = JSON.parse(localStorage.getItem("vino_ai_normal_v1") || "null");
+          if (saved) store = { ...store, ...saved };
+        } catch (_) {}
+
+        function save() {
+          try {
+            localStorage.setItem("vino_ai_normal_v1", JSON.stringify(store));
+          } catch (_) {}
+        }
+
+        const $ = (id) => document.getElementById(id);
+        let attached = null;
+        let busy = false;
+
+        function esc(s) {
+          return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+          }[c]));
+        }
+
+        const EMPTY_FRAME =
+          '<!DOCTYPE html><html lang="he" dir="rtl"><body style="margin:0;display:grid;place-items:center;height:100vh;background:#f6f7f9;color:#4b5563;font-family:Heebo,sans-serif;text-align:center;padding:24px"><div><h2 style="color:#111827;margin-bottom:6px">תצוגה מקדימה</h2><p>בקש לבנות אתר בצ׳אט והוא יופיע כאן.</p></div></body></html>';
+
+        function applyUi() {
+          document.documentElement.lang = store.lang;
+          document.documentElement.dir = store.lang === "he" ? "rtl" : "ltr";
+          document.body.dataset.theme = store.theme;
+          $("prevCol").hidden = !!store.previewHidden;
+          $("showPrevBtn").hidden = !store.previewHidden;
+          const p = PLANS[store.user.plan] || PLANS.vino;
+          $("userInfo").textContent = `${store.user.name} · ${p.name} (${p.price} ₪)`;
+          $("frame").srcdoc = store.siteHtml || EMPTY_FRAME;
+          $("codeArea").value = store.siteHtml || "";
+        }
+
+        function activeChat() {
+          return store.chats.find((c) => c.id === store.activeChatId) || null;
+        }
+
+        function newChat() {
+          const c = {
+            id: "c_" + Date.now(),
+            projId: store.activeProjId,
+            title: "שיחה חדשה",
+            messages: []
+          };
+          store.chats.unshift(c);
+          store.activeChatId = c.id;
+          save();
+          renderChats();
+          renderMsgs();
+        }
+
+        function ensureChat() {
+          const filtered = store.chats.filter((c) => store.activeProjId === null || c.projId === store.activeProjId);
+          if (!filtered.length) {
+            newChat();
+            return;
+          }
+          if (!filtered.some((c) => c.id === store.activeChatId)) {
+            store.activeChatId = filtered[0].id;
+          }
+          renderChats();
+          renderMsgs();
+        }
+
+        function renderChats() {
+          const el = $("chatList");
+          el.innerHTML = "";
+          const list = store.chats.filter((c) => store.activeProjId === null || c.projId === store.activeProjId);
+          list.forEach((c) => {
+            const row = document.createElement("div");
+            row.className = "item" + (c.id === store.activeChatId ? " on" : "");
+            row.innerHTML = `<span>${esc(c.title)}</span><button type="button" aria-label="מחק">✕</button>`;
+            row.querySelector("span").onclick = () => {
+              store.activeChatId = c.id;
+              save();
+              renderChats();
+              renderMsgs();
+            };
+            row.querySelector("button").onclick = (e) => {
+              e.stopPropagation();
+              store.chats = store.chats.filter((x) => x.id !== c.id);
+              save();
+              ensureChat();
+            };
+            el.appendChild(row);
+          });
+        }
+
+        function renderProjects() {
+          const el = $("projList");
+          el.innerHTML = "";
+          const all = document.createElement("div");
+          all.className = "item" + (store.activeProjId === null ? " on" : "");
+          all.innerHTML = `<span>כל השיחות</span>`;
+          all.onclick = () => {
+            store.activeProjId = null;
+            save();
+            renderProjects();
+            ensureChat();
+          };
+          el.appendChild(all);
+
+          store.projects.forEach((p) => {
+            const row = document.createElement("div");
+            row.className = "item" + (store.activeProjId === p.id ? " on" : "");
+            row.innerHTML = `<span>${esc(p.name)}</span><button type="button" aria-label="מחק">✕</button>`;
+            row.querySelector("span").onclick = () => {
+              store.activeProjId = p.id;
+              save();
+              renderProjects();
+              ensureChat();
+            };
+            row.querySelector("button").onclick = (e) => {
+              e.stopPropagation();
+              store.projects = store.projects.filter((x) => x.id !== p.id);
+              if (store.activeProjId === p.id) store.activeProjId = null;
+              save();
+              renderProjects();
+              ensureChat();
+            };
+            el.appendChild(row);
+          });
+        }
+
+        function fallbackImage(label) {
+          const cv = document.createElement("canvas");
+          cv.width = 760;
+          cv.height = 440;
+          const ctx = cv.getContext("2d");
+          if (!ctx) return "";
+          ctx.fillStyle = "#1e293b";
+          ctx.fillRect(0, 0, 760, 440);
+          ctx.fillStyle = "#f8fafc";
+          ctx.font = "bold 24px Heebo, sans-serif";
+          ctx.textAlign = "right";
+          ctx.fillText("Vino AI", 720, 80);
+          ctx.font = "19px Heebo, sans-serif";
+          ctx.fillStyle = "#e2e8f0";
+          const lines = String(label || "").match(/.{1,38}/g) || ["תמונה"];
+          lines.slice(0, 4).forEach((ln, i) => ctx.fillText(ln, 720, 135 + i * 32));
+          return cv.toDataURL("image/png");
+        }
+
+        function renderMsgs() {
+          const box = $("msgs");
+          box.innerHTML = "";
+          const c = activeChat();
+          if (!c || !c.messages.length) {
+            box.innerHTML = `
+              <div class="welcome">
+                <h1>שלום, ${esc(store.user.name)}</h1>
+                <p>בחר דוגמה או כתוב בקשה ליצירת אתר, תמונה או תשובה.</p>
+                <div class="cards">
+                  <button type="button" class="card-q" data-q="בנה אתר לעסק עם הצגת שירותים וטופס יצירת קשר">בנה אתר לעסק</button>
+                  <button type="button" class="card-q" data-q="בנה מחשבון אחוזים והנחות נקי">בנה מחשבון</button>
+                  <button type="button" class="card-q" data-q="צור תמונה של חלל עבודה מודרני ומואר">צור תמונה</button>
+                  <button type="button" class="card-q" data-q="בנה עמוד נחיתה למוצר או אפליקציה">בנה עמוד נחיתה</button>
+                </div>
+              </div>`;
+            box.querySelectorAll(".card-q").forEach((b) => {
+              b.onclick = () => {
+                $("prompt").value = b.dataset.q;
+                send(false);
+              };
+            });
+            return;
+          }
+
+          c.messages.forEach((m, i) => {
+            const card = document.createElement("div");
+            card.className = "msg" + (m.role === "user" ? " me" : "");
+            card.innerHTML = `
+              <div class="msg-head">${m.role === "user" ? "אתה" : "Vino AI"}</div>
+              <div class="bub"></div>
+              <div class="msg-acts">
+                <button type="button" class="btn cp">העתק</button>
+                <button type="button" class="btn ed">ערוך</button>
+              </div>`;
+            const bub = card.querySelector(".bub");
+            bub.textContent = m.content;
+
+            if (m.imgUrl) {
+              const img = document.createElement("img");
+              img.className = "gen";
+              img.alt = m.content;
+              let tries = 0;
+              img.onerror = () => {
+                tries++;
+                if (tries <= 2 && m.imgPrompt) {
+                  img.src =
+                    "https://image.pollinations.ai/prompt/" +
+                    encodeURIComponent(m.imgPrompt) +
+                    "?width=760&height=440&nologo=true&seed=" +
+                    Math.floor(Math.random() * 999999);
+                } else {
+                  img.onerror = null;
+                  img.src = fallbackImage(m.content);
+                }
+              };
+              img.src = m.imgUrl;
+              bub.appendChild(img);
+            }
+
+            card.querySelector(".cp").onclick = () => navigator.clipboard?.writeText(m.content);
+            card.querySelector(".ed").onclick = () => {
+              const next = prompt("ערוך הודעה:", m.content);
+              if (next && next.trim()) {
+                c.messages[i].content = next.trim();
+                save();
+                renderMsgs();
+              }
+            };
+            box.appendChild(card);
+          });
+          box.scrollTop = box.scrollHeight;
+        }
+
+        async function callAI(messages, engines) {
+          const list = engines && engines.length ? engines : ["openai", "mistral", "llama"];
+          let lastErr = null;
+          for (const model of list) {
+            try {
+              const ac = new AbortController();
+              const timer = setTimeout(() => ac.abort(), 16000);
+              const res = await fetch("https://text.pollinations.ai/", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                signal: ac.signal,
+                body: JSON.stringify({ messages, model })
+              });
+              clearTimeout(timer);
+              if (!res.ok) throw new Error("HTTP " + res.status);
+              const txt = (await res.text()).trim();
+              if (txt && txt.length > 2) return txt;
+            } catch (e) {
+              lastErr = e;
+            }
+          }
+          throw lastErr || new Error("שירות ה-AI לא זמין כרגע");
+        }
+
+        function buildSite(userRequest) {
+          const req = String(userRequest || "").trim();
+          const title =
+            req
+              .replace(/^(בנה|תיבנה|צור|תיצור|תעצב|עצב|לי|אתר|דף נחיתה|חנות|מחשבון)\s+/gi, "")
+              .trim()
+              .slice(0, 48) || "האתר שלי";
+
+          const isCalc = /מחשבון|חישוב|ריבית|אחוזים|תקציב|מחיר/i.test(req);
+          const bodyPart = isCalc
+            ? `
+      <section class="box">
+        <h2>מחשבון מהיר</h2>
+        <div class="grid2">
+          <label>סכום<input type="number" id="a" value="1000"></label>
+          <label>אחוז (%)<input type="number" id="b" value="15"></label>
+        </div>
+        <button type="button" class="btn-s" onclick="calc()">חשב</button>
+        <div id="out" class="res" role="status">תוצאה: 1,150</div>
+      </section>`
+            : `
+      <section class="grid3">
+        <article class="box"><h3>איכות ודיוק</h3><p>מבנה ברור ומסודר המותאם לנושא שביקשת.</p></article>
+        <article class="box"><h3>מותאם לכל מסך</h3><p>תצוגה נוחה וקריאה במחשב ובמכשיר נייד.</p></article>
+        <article class="box"><h3>תקן ישראלי</h3><p>נגישות ת"י 5568, פרטיות וביטול עסקה 14 יום.</p></article>
+      </section>`;
+
+          const scriptPart = isCalc
+            ? `function calc(){const a=Number(document.getElementById('a').value||0);const b=Number(document.getElementById('b').value||0);document.getElementById('out').textContent='תוצאה: '+(a+(a*b/100)).toLocaleString('he-IL');}`
+            : "";
+
+          return `<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${esc(title)}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:Heebo,system-ui,sans-serif;background:#f6f7f9;color:#111827;line-height:1.65}
+    header{background:#ffffff;border-bottom:1px solid #d1d5db;padding:14px 20px}
+    nav{max-width:980px;margin:0 auto;display:flex;justify-content:space-between;align-items:center}
+    nav a{color:#4b5563;text-decoration:none;font-weight:600;margin-inline-start:16px}
+    main{max-width:980px;margin:0 auto;padding:28px 20px 48px;display:grid;gap:20px}
+    .hero,.box{background:#ffffff;border:1px solid #d1d5db;border-radius:12px;padding:24px}
+    .hero h1{font-size:clamp(1.7rem,4vw,2.5rem);font-weight:800;margin-bottom:8px}
+    .hero p,.box p{color:#4b5563}
+    .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+    .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+    label{display:block;font-weight:700;margin-top:10px;font-size:.9rem}
+    input,textarea{width:100%;padding:10px;margin-top:4px;border-radius:8px;border:1px solid #cbd5e1;font:inherit}
+    .btn-s{margin-top:14px;background:#1d4ed8;color:#fff;border:0;border-radius:8px;padding:10px 20px;font-weight:700;cursor:pointer}
+    .res{margin-top:12px;font-weight:800;color:#1d4ed8}
+    .chk{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:.86rem;color:#4b5563}
+    .chk input{width:auto;margin:0}
+    footer{background:#ffffff;border-top:1px solid #d1d5db;padding:18px 20px;text-align:center;font-size:.82rem;color:#4b5563}
+    footer button{background:none;border:0;color:#1d4ed8;text-decoration:underline;cursor:pointer;margin:0 8px;font:inherit}
+  </style>
+</head>
+<body>
+  <header><nav><strong>${esc(title)}</strong><div><a href="#top">ראשי</a><a href="#contact">צור קשר</a></div></nav></header>
+  <main id="top">
+    <section class="hero"><h1>${esc(title)}</h1><p>${esc(req)}</p></section>
+    ${bodyPart}
+    <section id="contact" class="box">
+      <h2>צור קשר</h2>
+      <form onsubmit="event.preventDefault();document.getElementById('done').textContent='הפנייה נשלחה.';">
+        <label>שם<input type="text" required></label>
+        <label>אימייל<input type="email" required></label>
+        <label>הודעה<textarea rows="3" required></textarea></label>
+        <label class="chk"><input type="checkbox"><span>אישור קבלת עדכונים (לא חובה, חוק התקשורת)</span></label>
+        <button type="submit" class="btn-s">שלח</button>
+        <p id="done" role="status" style="margin-top:8px;font-weight:700;color:#1d4ed8"></p>
+      </form>
+    </section>
+  </main>
+  <footer>
+    <div>© ${esc(title)}</div>
+    <div>
+      <button type="button" onclick="alert('הצהרת נגישות: האתר מותאם לתקן ישראלי ת״י 5568.')">הצהרת נגישות</button>
+      <button type="button" onclick="alert('מדיניות פרטיות: הפרטים נשמרים לצורך מענה לפנייה בלבד.')">מדיניות פרטיות</button>
+      <button type="button" onclick="alert('ביטול עסקה: ניתן לבטל עסקה בתוך 14 ימים לפי חוק הגנת הצרכן.')">ביטול עסקה (14 יום)</button>
+    </div>
+  </footer>
+  <script>${scriptPart}<\/script>
+</body>
+</html>`;
+        }
+
+        function extractHtml(raw) {
+          if (!raw) return null;
+          let h = raw.replace(/^```[a-z]*\s*/i, "").replace(/\s*```$/, "").trim();
+          const s = h.search(/<!doctype\s+html|<html/i);
+          const e = h.lastIndexOf("</html>");
+          if (s >= 0 && e > s) h = h.slice(s, e + 7);
+          if (/<html[\s>]/i.test(h) && /<\/html>/i.test(h) && h.length > 700 && !/<script[^>]*src=/i.test(h)) {
+            return h;
+          }
+          return null;
+        }
+
+        async function send(regenerate = false) {
+          if (busy) return;
+          const mCfg = MODELS[$("modelSel").value] || MODELS.sonnet;
+          const plan = PLANS[store.user.plan] || PLANS.vino;
+
+          if (mCfg.tier === "code" && plan.id === "vino") {
+            alert("Vino Opus זמין בתוכנית Vino Code (9 ₪).");
+            return;
+          }
+          if (mCfg.tier === "pro" && plan.id !== "pro") {
+            alert("Vino Mythos זמין בתוכנית Vino Code Pro (19 ₪).");
+            return;
+          }
+
+          const c = activeChat();
+          if (!c) return;
+
+          if (regenerate) {
+            if (!c.messages.length) return;
+            if (c.messages[c.messages.length - 1].role === "assistant") c.messages.pop();
+          } else {
+            const raw = $("prompt").value.trim();
+            if (!raw && !attached) return;
+            const full = attached ? `${raw}\n\n[קובץ: ${attached.name}]\n${attached.text}`.trim() : raw;
+            c.messages.push({ role: "user", content: full });
+            if (c.title === "שיחה חדשה" && raw) c.title = raw.slice(0, 30);
+            $("prompt").value = "";
+            attached = null;
+            $("fileTag").hidden = true;
+          }
+
+          const q = c.messages[c.messages.length - 1]?.content || "";
+          const wantsImg = /^(צור|תיצור|צייר|תצייר|תמונה\s+של|generate\s+image)/i.test(q);
+          const wantsSite = /בנה|תיבנה|צור|תיצור|תעצב|עצב|אתר|דף\s*נחיתה|מחשבון|חנות|html/i.test(q);
+
+          c.messages.push({ role: "assistant", content: wantsImg ? "מכין תמונה..." : wantsSite ? "בונה את האתר..." : "חושב..." });
+          busy = true;
+          save();
+          renderChats();
+          renderMsgs();
+
+          try {
+            if (wantsImg) {
+              const desc = q.replace(/^(צור|תיצור|צייר|תצייר)\s*(לי\s*)?(תמונה\s*(של\s*)?)?|תמונה\s+של/i, "").trim() || "modern design";
+              let en = desc;
+              try {
+                const tr = await callAI(
+                  [
+                    { role: "system", content: "Translate to a short English image prompt (max 20 words). Return ONLY the prompt." },
+                    { role: "user", content: desc }
+                  ],
+                  ["openai", "mistral"]
+                );
+                if (tr) en = tr.replace(/["\n]/g, " ").trim();
+              } catch (_) {}
+
+              const imgUrl =
+                "https://image.pollinations.ai/prompt/" +
+                encodeURIComponent(en) +
+                "?width=760&height=440&nologo=true&seed=" +
+                Math.floor(Math.random() * 999999);
+              const last = c.messages[c.messages.length - 1];
+              last.content = "תמונה עבור: " + desc;
+              last.imgUrl = imgUrl;
+              last.imgPrompt = en;
+              return;
+            }
+
+            if (wantsSite) {
+              let html = null;
+              try {
+                const raw = await callAI(
+                  [
+                    {
+                      role: "system",
+                      content:
+                        "Return ONLY a complete HTML5 document (<!DOCTYPE html>...</html>) in Hebrew RTL (lang='he' dir='rtl'), clean layout, no external scripts, and footer with הצהרת נגישות (ת\"י 5568), מדיניות פרטיות, and ביטול עסקה 14 יום."
+                    },
+                    { role: "user", content: "Build a clean website for: " + q }
+                  ],
+                  mCfg.engines
+                );
+                html = extractHtml(raw);
+              } catch (_) {}
+
+              store.siteHtml = html || buildSite(q);
+              store.previewHidden = false;
+              applyUi();
+              c.messages[c.messages.length - 1].content = "האתר מוכן ומוצג בחלונית התצוגה המקדימה.";
+              return;
+            }
+
+            const proj = store.projects.find((p) => p.id === c.projId);
+            const sys = [
+              "אתה Vino AI, עוזר ברור ומועיל בעברית ובאנגלית.",
+              mCfg.hint,
+              proj && proj.instructions ? "הוראות פרויקט: " + proj.instructions : "",
+              store.memory ? "זיכרון: " + store.memory : ""
+            ]
+              .filter(Boolean)
+              .join("\n");
+
+            c.messages[c.messages.length - 1].content = await callAI(
+              [{ role: "system", content: sys }, ...c.messages.slice(0, -1).slice(-14)],
+              mCfg.engines
+            );
+          } catch (err) {
+            c.messages[c.messages.length - 1].content = "שגיאה זמנית (" + err.message + "). לחץ על 'נסה שוב'.";
+          } finally {
+            busy = false;
+            save();
+            renderMsgs();
+          }
+        }
+
+        $("sendBtn").onclick = () => send(false);
+        $("regenBtn").onclick = () => send(true);
+        $("prompt").onkeydown = (e) => {
+          if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            send(false);
+          }
+        };
+
+        $("newChatBtn").onclick = newChat;
+
+        $("addProjBtn").onclick = () => {
+          const plan = PLANS[store.user.plan] || PLANS.vino;
+          if (store.projects.length >= plan.maxProj) {
+            alert(`מגבלת פרויקטים (${plan.maxProj}) בתוכנית ${plan.name}.`);
+            return;
+          }
+          const name = $("projNameIn").value.trim();
+          if (!name) return;
+          store.projects.unshift({ id: "p_" + Date.now(), name, instructions: $("projInstIn").value.trim() });
+          $("projNameIn").value = "";
+          $("projInstIn").value = "";
+          save();
+          renderProjects();
+        };
+
+        $("attachBtn").onclick = () => $("fileIn").click();
+        $("fileIn").onchange = (e) => {
+          const f = e.target.files?.[0];
+          if (!f) return;
+          const r = new FileReader();
+          r.onload = () => {
+            attached = { name: f.name, text: String(r.result || "").slice(0, 10000) };
+            $("fileTag").hidden = false;
+            $("fileTag").textContent = "קובץ: " + f.name;
+          };
+          r.readAsText(f);
+        };
+
+        $("hidePrevBtn").onclick = () => {
+          store.previewHidden = true;
+          save();
+          applyUi();
+        };
+        $("showPrevBtn").onclick = () => {
+          store.previewHidden = false;
+          save();
+          applyUi();
+        };
+        $("devD").onclick = () => {
+          $("stage").classList.remove("mobile");
+          $("devD").classList.add("on");
+          $("devM").classList.remove("on");
+        };
+        $("devM").onclick = () => {
+          $("stage").classList.add("mobile");
+          $("devM").classList.add("on");
+          $("devD").classList.remove("on");
+        };
+        $("codeBtn").onclick = () => {
+          const show = $("codePane").hidden;
+          $("codePane").hidden = !show;
+          $("stage").hidden = show;
+          $("codeBtn").classList.toggle("on", show);
+        };
+        $("applyCodeBtn").onclick = () => {
+          store.siteHtml = $("codeArea").value;
+          save();
+          applyUi();
+          $("codePane").hidden = true;
+          $("stage").hidden = false;
+          $("codeBtn").classList.remove("on");
+        };
+        $("copyCodeBtn").onclick = () => navigator.clipboard?.writeText(store.siteHtml || "");
+        $("dlCodeBtn").onclick = () => {
+          const blob = new Blob([store.siteHtml || EMPTY_FRAME], { type: "text/html;charset=utf-8" });
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = "index.html";
+          a.click();
+        };
+
+        document.querySelectorAll("[data-legal]").forEach((btn) => {
+          btn.onclick = () => {
+            const k = btn.dataset.legal;
+            if (k === "a11y") {
+              $("modalTitle").textContent = 'הצהרת נגישות (ת"י 5568)';
+              $("modalBody").innerHTML = "<p>האתר מותאם לתקן ישראלי ת\"י 5568 כולל ניגודיות ברורה ותמיכה במקלדת.</p>";
+            } else if (k === "privacy") {
+              $("modalTitle").textContent = "מדיניות פרטיות";
+              $("modalBody").innerHTML = "<p>הנתונים נשמרים מקומית בדפדפן שלך; הודעות נשלחות לשירותי AI לצורך הפקת מענה.</p>";
+            } else {
+              $("modalTitle").textContent = "ביטול עסקה (14 יום)";
+              $("modalBody").innerHTML = "<p>בהתאם לחוק הגנת הצרכן, ניתן לבטל עסקה בתוך 14 ימים.</p>";
+            }
+            $("modal").showModal();
+          };
+        });
+
+        $("pricingBtn").onclick = () => {
+          $("modalTitle").textContent = "תוכניות ומחירים";
+          $("modalBody").innerHTML = `<div class="plans">${Object.values(PLANS)
+            .map(
+              (p) => `
+              <div class="plan">
+                <strong>${p.name}</strong>
+                <div>${p.price} ₪ / חודש</div>
+                <p style="font-size:0.82rem;color:var(--mute)">${p.desc}</p>
+                <button type="button" class="btn-p pick" data-id="${p.id}">${store.user.plan === p.id ? "פעיל" : "בחר"}</button>
+              </div>`
+            )
+            .join("")}</div>`;
+          document.querySelectorAll(".pick").forEach((b) => {
+            b.onclick = () => {
+              store.user.plan = b.dataset.id;
+              save();
+              applyUi();
+              $("modal").close();
+            };
+          });
+          $("modal").showModal();
+        };
+
+        $("memoryBtn").onclick = () => {
+          $("modalTitle").textContent = "זיכרון אישי";
+          $("modalBody").innerHTML = `<textarea class="inp" id="memArea" rows="5">${esc(store.memory || "")}</textarea><button type="button" class="btn-p" id="saveMemBtn">שמור</button>`;
+          $("saveMemBtn").onclick = () => {
+            store.memory = $("memArea").value;
+            save();
+            $("modal").close();
+          };
+          $("modal").showModal();
+        };
+
+        $("authBtn").onclick = () => {
+          $("modalTitle").textContent = "חשבון";
+          $("modalBody").innerHTML = `
+            <label>שם<input class="inp" id="uNameIn" value="${esc(store.user.name)}"></label>
+            <label>אימייל<input class="inp" id="uMailIn" value="${esc(store.user.email)}"></label>
+            <button type="button" class="btn-p" id="saveUserBtn">שמור</button>`;
+          $("saveUserBtn").onclick = () => {
+            store.user.name = $("uNameIn").value.trim() || "אורח";
+            store.user.email = $("uMailIn").value.trim();
+            save();
+            applyUi();
+            renderMsgs();
+            $("modal").close();
+          };
+          $("modal").showModal();
+        };
+
+        $("closeModalBtn").onclick = () => $("modal").close();
+        $("menuBtn").onclick = () => $("sb").classList.toggle("open");
+        $("themeBtn").onclick = () => {
+          store.theme = store.theme === "dark" ? "light" : "dark";
+          save();
+          applyUi();
+        };
+        $("langBtn").onclick = () => {
+          store.lang = store.lang === "he" ? "en" : "he";
+          save();
+          applyUi();
+        };
+
+        applyUi();
+        renderProjects();
+        ensureChat();
+      })();
+    </script>
+  </body>
+</html>
