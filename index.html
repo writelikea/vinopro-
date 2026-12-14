@@ -5,32 +5,34 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Vino AI</title>
     <link
-      href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
     <style>
       :root {
-        --bg: #f6f7f9;
-        --sb: #eceff3;
+        --bg: #faf9f6;
+        --sb: #f3f1ec;
         --panel: #ffffff;
-        --panel2: #f1f3f6;
-        --ink: #111827;
-        --mute: #4b5563;
-        --bd: #d1d5db;
-        --ac: #1d4ed8;
+        --panel2: #f4f2ed;
+        --ink: #1c1917;
+        --mute: #57534e;
+        --bd: #e5e2dc;
+        --ac: #c96442;
+        --ac-hover: #b35535;
         --ac-ink: #ffffff;
         --danger: #b91c1c;
       }
 
       body[data-theme="dark"] {
-        --bg: #111318;
-        --sb: #171a21;
-        --panel: #1e222b;
-        --panel2: #262b36;
-        --ink: #f3f4f6;
-        --mute: #9ca3af;
-        --bd: #374151;
-        --ac: #3b82f6;
+        --bg: #191918;
+        --sb: #141413;
+        --panel: #222220;
+        --panel2: #2a2a27;
+        --ink: #ecebe6;
+        --mute: #a8a69e;
+        --bd: #343430;
+        --ac: #d97757;
+        --ac-hover: #c56546;
         --ac-ink: #ffffff;
         --danger: #f87171;
       }
@@ -47,7 +49,7 @@
         background: var(--bg);
         color: var(--ink);
         font-family: Heebo, system-ui, -apple-system, sans-serif;
-        line-height: 1.6;
+        line-height: 1.65;
       }
 
       body {
@@ -81,80 +83,106 @@
       }
 
       .sb {
-        width: 265px;
+        width: 256px;
         background: var(--sb);
         border-inline-end: 1px solid var(--bd);
-        padding: 16px;
+        padding: 14px;
         display: flex;
         flex-direction: column;
-        gap: 14px;
+        gap: 12px;
         overflow-y: auto;
         flex-shrink: 0;
       }
 
-      .logo {
-        font-size: 1.15rem;
-        font-weight: 800;
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 1.05rem;
+        font-weight: 700;
       }
 
-      .btn,
-      .btn-p {
-        border-radius: 8px;
-        padding: 8px 13px;
-        font-size: 0.86rem;
-        font-weight: 600;
-        cursor: pointer;
+      .mark {
+        color: var(--ac);
+        font-size: 1.15rem;
+        line-height: 1;
+      }
+
+      .btn {
         border: 1px solid var(--bd);
         background: var(--panel);
+        border-radius: 9px;
+        padding: 6px 11px;
+        font-size: 0.82rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background 0.14s, border-color 0.14s;
       }
 
       .btn:hover {
-        border-color: var(--ac);
+        background: var(--panel2);
+        border-color: #c8c3ba;
       }
 
       .btn.on {
         border-color: var(--ac);
         background: var(--panel2);
+        font-weight: 600;
       }
 
       .btn-p {
+        border: 1px solid var(--ac);
         background: var(--ac);
         color: var(--ac-ink);
-        border-color: var(--ac);
+        border-radius: 9px;
+        padding: 7px 14px;
+        font-size: 0.84rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.14s;
       }
 
       .btn-p:hover {
-        opacity: 0.92;
+        background: var(--ac-hover);
       }
 
       .lbl {
-        font-size: 0.78rem;
-        font-weight: 700;
+        font-size: 0.75rem;
+        font-weight: 600;
         color: var(--mute);
+        padding-inline: 4px;
       }
 
       .list {
         display: flex;
         flex-direction: column;
-        gap: 4px;
+        gap: 2px;
       }
 
       .item {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 8px;
-        padding: 8px 10px;
+        gap: 6px;
+        padding: 7px 10px;
         border-radius: 8px;
-        font-size: 0.88rem;
-        color: var(--mute);
+        font-size: 0.85rem;
+        color: var(--ink);
         cursor: pointer;
       }
 
-      .item:hover,
+      .item:hover {
+        background: rgba(0, 0, 0, 0.04);
+      }
+
+      body[data-theme="dark"] .item:hover {
+        background: rgba(255, 255, 255, 0.05);
+      }
+
       .item.on {
         background: var(--panel);
-        color: var(--ink);
+        font-weight: 600;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
       }
 
       .item span {
@@ -169,7 +197,8 @@
         border: 0;
         color: var(--mute);
         cursor: pointer;
-        padding: 2px 6px;
+        padding: 2px 5px;
+        font-size: 0.78rem;
       }
 
       .item button:hover {
@@ -180,9 +209,9 @@
         width: 100%;
         background: var(--panel);
         border: 1px solid var(--bd);
-        border-radius: 8px;
-        padding: 8px 11px;
-        font-size: 0.88rem;
+        border-radius: 9px;
+        padding: 7px 10px;
+        font-size: 0.84rem;
       }
 
       .sb-foot {
@@ -202,18 +231,19 @@
       }
 
       .top {
-        padding: 10px 18px;
-        background: var(--panel);
+        padding: 9px 16px;
+        background: var(--bg);
         border-bottom: 1px solid var(--bd);
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 10px;
+        gap: 8px;
         flex-wrap: wrap;
       }
 
       .top select {
         width: auto;
+        background: var(--sb);
       }
 
       .row {
@@ -252,7 +282,7 @@
 
       .welcome {
         margin: auto;
-        max-width: 560px;
+        max-width: 600px;
         width: 100%;
         display: flex;
         flex-direction: column;
@@ -260,8 +290,8 @@
       }
 
       .welcome h1 {
-        font-size: 1.7rem;
-        font-weight: 800;
+        font-size: 1.8rem;
+        font-weight: 500;
       }
 
       .welcome p {
@@ -277,38 +307,46 @@
       .card-q {
         background: var(--panel);
         border: 1px solid var(--bd);
-        border-radius: 10px;
-        padding: 14px;
+        border-radius: 12px;
+        padding: 13px 15px;
         text-align: start;
         cursor: pointer;
-        font-size: 0.9rem;
-        font-weight: 600;
+        font-size: 0.88rem;
+        font-weight: 500;
       }
 
       .card-q:hover {
         border-color: var(--ac);
-      }
-
-      .msg {
-        max-width: 780px;
-        width: 100%;
-        margin: 0 auto;
-        background: var(--panel);
-        border: 1px solid var(--bd);
-        border-radius: 12px;
-        padding: 14px 16px;
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-      }
-
-      .msg.me {
         background: var(--panel2);
       }
 
+      .msg {
+        max-width: 720px;
+        width: 100%;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 14px 16px;
+        border-radius: 14px;
+        background: var(--panel);
+        border: 1px solid var(--bd);
+      }
+
+      .msg.me {
+        background: var(--sb);
+      }
+
+      .msg-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
       .msg-head {
-        font-size: 0.82rem;
-        font-weight: 700;
+        font-size: 0.78rem;
+        font-weight: 600;
         color: var(--mute);
       }
 
@@ -321,7 +359,7 @@
         display: block;
         max-width: 100%;
         max-height: 360px;
-        border-radius: 10px;
+        border-radius: 12px;
         margin-top: 10px;
         border: 1px solid var(--bd);
       }
@@ -332,20 +370,21 @@
       }
 
       .comp {
-        padding: 12px 20px 16px;
+        padding: 10px 20px 16px;
         background: var(--bg);
       }
 
       .comp-box {
-        max-width: 780px;
+        max-width: 720px;
         margin: 0 auto;
         background: var(--panel);
         border: 1px solid var(--bd);
-        border-radius: 12px;
-        padding: 12px;
+        border-radius: 16px;
+        padding: 12px 14px;
         display: flex;
         flex-direction: column;
         gap: 8px;
+        box-shadow: 0 2px 10px rgba(28, 25, 23, 0.04);
       }
 
       .comp textarea {
@@ -355,20 +394,21 @@
         resize: none;
         outline: 0;
         min-height: 46px;
-        font-size: 0.95rem;
+        font-size: 0.96rem;
       }
 
       .prev {
-        flex: 1.1;
-        min-width: 350px;
+        flex: 1.15;
+        min-width: 360px;
         border-inline-start: 1px solid var(--bd);
-        background: var(--panel);
+        background: var(--sb);
         display: flex;
         flex-direction: column;
       }
 
       .pbar {
-        padding: 10px 12px;
+        padding: 8px 12px;
+        background: var(--panel);
         border-bottom: 1px solid var(--bd);
         display: flex;
         align-items: center;
@@ -397,7 +437,7 @@
         max-width: 100%;
         height: calc(100% - 20px);
         margin: 10px 0;
-        border-radius: 12px;
+        border-radius: 14px;
         border: 1px solid var(--bd);
       }
 
@@ -416,16 +456,16 @@
         padding: 12px;
         resize: none;
         outline: 0;
-        font: 0.84rem/1.55 ui-monospace, Menlo, Consolas, monospace;
+        font: 0.83rem/1.55 ui-monospace, Menlo, Consolas, monospace;
         direction: ltr;
         text-align: left;
       }
 
       .foot {
-        padding: 8px 18px;
-        background: var(--panel);
+        padding: 7px 16px;
+        background: var(--sb);
         border-top: 1px solid var(--bd);
-        font-size: 0.78rem;
+        font-size: 0.75rem;
         color: var(--mute);
         display: flex;
         align-items: center;
@@ -437,29 +477,29 @@
       .lnk {
         background: none;
         border: 0;
-        color: var(--ac);
+        color: var(--mute);
         text-decoration: underline;
         cursor: pointer;
-        font-size: 0.78rem;
+        font-size: 0.75rem;
       }
 
       dialog.modal {
         border: 0;
         background: transparent;
         margin: auto;
-        max-width: 620px;
+        max-width: 600px;
         width: 94%;
       }
 
       dialog.modal::backdrop {
-        background: rgba(0, 0, 0, 0.55);
+        background: rgba(28, 25, 23, 0.45);
       }
 
       .mc {
         background: var(--panel);
         color: var(--ink);
         border: 1px solid var(--bd);
-        border-radius: 12px;
+        border-radius: 14px;
         padding: 18px;
         display: flex;
         flex-direction: column;
@@ -468,14 +508,14 @@
 
       .plans {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
         gap: 10px;
       }
 
       .plan {
         background: var(--panel2);
         border: 1px solid var(--bd);
-        border-radius: 10px;
+        border-radius: 12px;
         padding: 12px;
         display: flex;
         flex-direction: column;
@@ -514,7 +554,7 @@
     <div class="app">
       <aside class="sb" id="sb" aria-label="תפריט צד">
         <div class="row between">
-          <span class="logo">Vino AI</span>
+          <div class="brand"><span class="mark">✳</span><span>Vino AI</span></div>
           <button type="button" class="btn-p" id="newChatBtn">+ שיחה</button>
         </div>
 
@@ -526,11 +566,11 @@
           <input class="inp" id="projNameIn" placeholder="שם פרויקט..." style="flex: 1" aria-label="שם פרויקט" />
           <button type="button" class="btn" id="addProjBtn" aria-label="הוסף פרויקט">+</button>
         </div>
-        <input class="inp" id="projInstIn" placeholder="הוראות לפרויקט (אופציונלי)..." aria-label="הוראות לפרויקט" />
+        <input class="inp" id="projInstIn" placeholder="הוראות פרויקט..." aria-label="הוראות פרויקט" />
         <div class="list" id="projList"></div>
 
         <div class="sb-foot">
-          <div id="userInfo" style="font-size: 0.82rem; color: var(--mute)"></div>
+          <div id="userInfo" style="font-size: 0.78rem; color: var(--mute)"></div>
           <div class="row">
             <button type="button" class="btn" id="pricingBtn">תוכניות</button>
             <button type="button" class="btn" id="memoryBtn">זיכרון</button>
@@ -550,7 +590,7 @@
               <option value="opus">Vino Opus (Code)</option>
               <option value="mythos">Vino Mythos (Pro)</option>
             </select>
-            <button type="button" class="btn" id="showPrevBtn" hidden>הצג תצוגה מקדימה</button>
+            <button type="button" class="btn" id="showPrevBtn" hidden>הצג אתר</button>
           </div>
           <div class="row">
             <button type="button" class="btn" id="langBtn">EN / עב</button>
@@ -563,12 +603,12 @@
             <div class="msgs" id="msgs" aria-live="polite"></div>
             <div class="comp">
               <div class="comp-box">
-                <div id="fileTag" style="font-size: 0.82rem; color: var(--ac)" hidden></div>
+                <div id="fileTag" style="font-size: 0.8rem; color: var(--ac)" hidden></div>
                 <textarea
                   id="prompt"
                   rows="2"
                   aria-label="הודעה"
-                  placeholder="בקש לבנות אתר, צור תמונה של..., או שאל כל שאלה..."
+                  placeholder="בקש לבנות אתר, לקבוע תורים, ליצור תמונה או לשאול שאלה..."
                 ></textarea>
                 <div class="row between">
                   <div class="row">
@@ -660,13 +700,13 @@
         };
 
         try {
-          const saved = JSON.parse(localStorage.getItem("vino_ai_normal_v1") || "null");
+          const saved = JSON.parse(localStorage.getItem("vino_ai_v5") || "null");
           if (saved) store = { ...store, ...saved };
         } catch (_) {}
 
         function save() {
           try {
-            localStorage.setItem("vino_ai_normal_v1", JSON.stringify(store));
+            localStorage.setItem("vino_ai_v5", JSON.stringify(store));
           } catch (_) {}
         }
 
@@ -685,7 +725,7 @@
         }
 
         const EMPTY_FRAME =
-          '<!DOCTYPE html><html lang="he" dir="rtl"><body style="margin:0;display:grid;place-items:center;height:100vh;background:#f6f7f9;color:#4b5563;font-family:Heebo,sans-serif;text-align:center;padding:24px"><div><h2 style="color:#111827;margin-bottom:6px">תצוגה מקדימה</h2><p>בקש לבנות אתר בצ׳אט והוא יופיע כאן.</p></div></body></html>';
+          '<!DOCTYPE html><html lang="he" dir="rtl"><body style="margin:0;display:grid;place-items:center;height:100vh;background:#faf9f6;color:#57534e;font-family:Heebo,sans-serif;text-align:center;padding:24px"><div><h2 style="color:#1c1917;margin-bottom:6px">תצוגה מקדימה</h2><p>בקש לבנות אתר בצ׳אט והוא יופיע כאן.</p></div></body></html>';
 
         function applyUi() {
           document.documentElement.lang = store.lang;
@@ -796,14 +836,14 @@
           cv.height = 440;
           const ctx = cv.getContext("2d");
           if (!ctx) return "";
-          ctx.fillStyle = "#1e293b";
+          ctx.fillStyle = "#1c1917";
           ctx.fillRect(0, 0, 760, 440);
-          ctx.fillStyle = "#f8fafc";
+          ctx.fillStyle = "#faf9f6";
           ctx.font = "bold 24px Heebo, sans-serif";
           ctx.textAlign = "right";
           ctx.fillText("Vino AI", 720, 80);
           ctx.font = "19px Heebo, sans-serif";
-          ctx.fillStyle = "#e2e8f0";
+          ctx.fillStyle = "#e5e2dc";
           const lines = String(label || "").match(/.{1,38}/g) || ["תמונה"];
           lines.slice(0, 4).forEach((ln, i) => ctx.fillText(ln, 720, 135 + i * 32));
           return cv.toDataURL("image/png");
@@ -817,12 +857,12 @@
             box.innerHTML = `
               <div class="welcome">
                 <h1>שלום, ${esc(store.user.name)}</h1>
-                <p>בחר דוגמה או כתוב בקשה ליצירת אתר, תמונה או תשובה.</p>
+                <p>בחר דוגמה או כתוב בקשה לבניית אתר, תמונה או תשובה.</p>
                 <div class="cards">
-                  <button type="button" class="card-q" data-q="בנה אתר לעסק עם הצגת שירותים וטופס יצירת קשר">בנה אתר לעסק</button>
-                  <button type="button" class="card-q" data-q="בנה מחשבון אחוזים והנחות נקי">בנה מחשבון</button>
-                  <button type="button" class="card-q" data-q="צור תמונה של חלל עבודה מודרני ומואר">צור תמונה</button>
-                  <button type="button" class="card-q" data-q="בנה עמוד נחיתה למוצר או אפליקציה">בנה עמוד נחיתה</button>
+                  <button type="button" class="card-q" data-q="בנה אתר לספרות וקביעת תורים אונליין">אתר לספרות וקביעת תורים</button>
+                  <button type="button" class="card-q" data-q="בנה מחשבון אחוזים והנחות נקי">מחשבון אחוזים והנחות</button>
+                  <button type="button" class="card-q" data-q="צור תמונה של מספרה מודרנית ומעוצבת">צור תמונה של מספרה</button>
+                  <button type="button" class="card-q" data-q="בנה אתר למסעדת המבורגרים עם תפריט">אתר למסעדת המבורגרים</button>
                 </div>
               </div>`;
             box.querySelectorAll(".card-q").forEach((b) => {
@@ -838,12 +878,14 @@
             const card = document.createElement("div");
             card.className = "msg" + (m.role === "user" ? " me" : "");
             card.innerHTML = `
-              <div class="msg-head">${m.role === "user" ? "אתה" : "Vino AI"}</div>
-              <div class="bub"></div>
-              <div class="msg-acts">
-                <button type="button" class="btn cp">העתק</button>
-                <button type="button" class="btn ed">ערוך</button>
-              </div>`;
+              <div class="msg-top">
+                <span class="msg-head">${m.role === "user" ? "אתה" : "✳ Vino AI"}</span>
+                <div class="msg-acts">
+                  <button type="button" class="btn cp">העתק</button>
+                  <button type="button" class="btn ed">ערוך</button>
+                </div>
+              </div>
+              <div class="bub"></div>`;
             const bub = card.querySelector(".bub");
             bub.textContent = m.content;
 
@@ -886,10 +928,12 @@
         async function callAI(messages, engines) {
           const list = engines && engines.length ? engines : ["openai", "mistral", "llama"];
           let lastErr = null;
+
+          /* ניסיון 1: Pollinations */
           for (const model of list) {
             try {
               const ac = new AbortController();
-              const timer = setTimeout(() => ac.abort(), 16000);
+              const timer = setTimeout(() => ac.abort(), 9000);
               const res = await fetch("https://text.pollinations.ai/", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -899,44 +943,133 @@
               clearTimeout(timer);
               if (!res.ok) throw new Error("HTTP " + res.status);
               const txt = (await res.text()).trim();
+              if (txt && txt.length > 2 && !/payment required|402/i.test(txt)) return txt;
+            } catch (e) {
+              lastErr = e;
+            }
+          }
+
+          /* ניסיון 2: OpenRouter מודלים חינמיים */
+          const freeModels = [
+            "meta-llama/llama-3.3-70b-instruct:free",
+            "mistralai/mistral-small-3.1-24b-instruct:free",
+            "google/gemma-3-27b-it:free"
+          ];
+          for (const fm of freeModels) {
+            try {
+              const ac = new AbortController();
+              const timer = setTimeout(() => ac.abort(), 9000);
+              const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                signal: ac.signal,
+                body: JSON.stringify({ model: fm, messages })
+              });
+              clearTimeout(timer);
+              if (!res.ok) throw new Error("OpenRouter HTTP " + res.status);
+              const data = await res.json();
+              const txt = data?.choices?.[0]?.message?.content?.trim();
               if (txt && txt.length > 2) return txt;
             } catch (e) {
               lastErr = e;
             }
           }
-          throw lastErr || new Error("שירות ה-AI לא זמין כרגע");
+
+          throw lastErr || new Error("שירות ה-AI החיצוני לא זמין כרגע");
         }
 
+        /* מחולל אתרים חכם ומותאם לתחום */
         function buildSite(userRequest) {
           const req = String(userRequest || "").trim();
-          const title =
-            req
-              .replace(/^(בנה|תיבנה|צור|תיצור|תעצב|עצב|לי|אתר|דף נחיתה|חנות|מחשבון)\s+/gi, "")
-              .trim()
-              .slice(0, 48) || "האתר שלי";
-
+          const isBarber = /ספר|תספורת|מספרה|זקן|פן|תורים|תור/i.test(req);
+          const isFood = /מסעדה|אוכל|קפה|פיצה|המבורגר|שף|מאפייה|סושי/i.test(req);
           const isCalc = /מחשבון|חישוב|ריבית|אחוזים|תקציב|מחיר/i.test(req);
-          const bodyPart = isCalc
-            ? `
+
+          const title = isBarber
+            ? "סטודיו לתספורת וקביעת תורים"
+            : isFood
+              ? "תפריט והזמנות"
+              : isCalc
+                ? "מחשבון חכם"
+                : req
+                    .replace(/^(בנה|תיבנה|צור|תיצור|תעצב|עצב|תתחיל|לי|אתר|דף נחיתה|חנות|מחשבון)\s+/gi, "")
+                    .trim()
+                    .slice(0, 48) || "האתר שלי";
+
+          let innerSection = "";
+          let extraScript = "";
+
+          if (isBarber) {
+            innerSection = `
       <section class="box">
-        <h2>מחשבון מהיר</h2>
+        <h2>מחירון שירותים</h2>
+        <div class="grid3">
+          <div class="subcard"><h3>תספורת גבר</h3><p>ייעוץ, תספורת מדויקת ועיצוב.</p><strong>80 ₪</strong></div>
+          <div class="subcard"><h3>תספורת + עיצוב זקן</h3><p>קווים נקיים, מגבת חמה וטיפוח.</p><strong>110 ₪</strong></div>
+          <div class="subcard"><h3>דירוג / קצוץ מהיר</h3><p>טיפול מהיר ומדויק לכל אורך.</p><strong>65 ₪</strong></div>
+        </div>
+      </section>
+      <section id="book" class="box">
+        <h2>קביעת תור</h2>
+        <form onsubmit="event.preventDefault();bookSlot();">
+          <label>שם מלא<input type="text" id="bName" required placeholder="הכנס שם"></label>
+          <div class="grid2">
+            <label>שירות
+              <select id="bSrv">
+                <option>תספורת גבר (80 ₪)</option>
+                <option>תספורת + זקן (110 ₪)</option>
+                <option>דירוג מהיר (65 ₪)</option>
+              </select>
+            </label>
+            <label>שעה מבוקשת
+              <select id="bTime">
+                <option>10:00</option>
+                <option>11:30</option>
+                <option>14:00</option>
+                <option>16:30</option>
+                <option>18:00</option>
+              </select>
+            </label>
+          </div>
+          <button type="submit" class="btn-s">קבע תור</button>
+          <p id="bOut" class="res" role="status"></p>
+        </form>
+      </section>`;
+            extraScript = `
+      function bookSlot(){
+        const n = document.getElementById('bName').value.trim();
+        const s = document.getElementById('bSrv').value;
+        const t = document.getElementById('bTime').value;
+        document.getElementById('bOut').textContent = 'נקבע תור עבור ' + n + ' · ' + s + ' בשעה ' + t + '.';
+      }`;
+          } else if (isCalc) {
+            innerSection = `
+      <section class="box">
+        <h2>מחשבון אחוזים והנחות</h2>
         <div class="grid2">
-          <label>סכום<input type="number" id="a" value="1000"></label>
+          <label>סכום (₪)<input type="number" id="a" value="1000"></label>
           <label>אחוז (%)<input type="number" id="b" value="15"></label>
         </div>
         <button type="button" class="btn-s" onclick="calc()">חשב</button>
-        <div id="out" class="res" role="status">תוצאה: 1,150</div>
-      </section>`
-            : `
-      <section class="grid3">
-        <article class="box"><h3>איכות ודיוק</h3><p>מבנה ברור ומסודר המותאם לנושא שביקשת.</p></article>
-        <article class="box"><h3>מותאם לכל מסך</h3><p>תצוגה נוחה וקריאה במחשב ובמכשיר נייד.</p></article>
-        <article class="box"><h3>תקן ישראלי</h3><p>נגישות ת"י 5568, פרטיות וביטול עסקה 14 יום.</p></article>
+        <div id="out" class="res" role="status">תוצאה: 1,150 ₪</div>
       </section>`;
-
-          const scriptPart = isCalc
-            ? `function calc(){const a=Number(document.getElementById('a').value||0);const b=Number(document.getElementById('b').value||0);document.getElementById('out').textContent='תוצאה: '+(a+(a*b/100)).toLocaleString('he-IL');}`
-            : "";
+            extraScript = `
+      function calc(){
+        const a = Number(document.getElementById('a').value || 0);
+        const b = Number(document.getElementById('b').value || 0);
+        document.getElementById('out').textContent = 'תוצאה: ' + (a + (a * b / 100)).toLocaleString('he-IL') + ' ₪';
+      }`;
+          } else {
+            innerSection = `
+      <section id="items" class="box">
+        <h2>אפשרויות ושירותים</h2>
+        <div class="grid3">
+          <div class="subcard"><h3>חבילה בסיסית</h3><p>פתרון מהיר ונקי להתחלה.</p><strong>99 ₪</strong></div>
+          <div class="subcard"><h3>חבילה מומלצת</h3><p>התאמה מלאה וליווי שוטף.</p><strong>199 ₪</strong></div>
+          <div class="subcard"><h3>חבילה מורחבת</h3><p>מענה מקיף לפי צורך.</p><strong>299 ₪</strong></div>
+        </div>
+      </section>`;
+          }
 
           return `<!DOCTYPE html>
 <html lang="he" dir="rtl">
@@ -944,34 +1077,36 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${esc(title)}</title>
-  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
   <style>
     *{box-sizing:border-box;margin:0;padding:0}
-    body{font-family:Heebo,system-ui,sans-serif;background:#f6f7f9;color:#111827;line-height:1.65}
-    header{background:#ffffff;border-bottom:1px solid #d1d5db;padding:14px 20px}
+    body{font-family:Heebo,system-ui,sans-serif;background:#faf9f6;color:#1c1917;line-height:1.65}
+    header{background:#ffffff;border-bottom:1px solid #e5e2dc;padding:14px 20px}
     nav{max-width:980px;margin:0 auto;display:flex;justify-content:space-between;align-items:center}
-    nav a{color:#4b5563;text-decoration:none;font-weight:600;margin-inline-start:16px}
-    main{max-width:980px;margin:0 auto;padding:28px 20px 48px;display:grid;gap:20px}
-    .hero,.box{background:#ffffff;border:1px solid #d1d5db;border-radius:12px;padding:24px}
-    .hero h1{font-size:clamp(1.7rem,4vw,2.5rem);font-weight:800;margin-bottom:8px}
-    .hero p,.box p{color:#4b5563}
-    .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+    nav a{color:#57534e;text-decoration:none;font-weight:600;margin-inline-start:16px}
+    main{max-width:980px;margin:0 auto;padding:26px 20px 48px;display:grid;gap:20px}
+    .hero,.box{background:#ffffff;border:1px solid #e5e2dc;border-radius:14px;padding:22px}
+    .hero h1{font-size:clamp(1.65rem,4vw,2.3rem);font-weight:700;margin-bottom:6px}
+    .hero p,.subcard p{color:#57534e;font-size:.92rem}
+    .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:12px}
     .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
-    label{display:block;font-weight:700;margin-top:10px;font-size:.9rem}
-    input,textarea{width:100%;padding:10px;margin-top:4px;border-radius:8px;border:1px solid #cbd5e1;font:inherit}
-    .btn-s{margin-top:14px;background:#1d4ed8;color:#fff;border:0;border-radius:8px;padding:10px 20px;font-weight:700;cursor:pointer}
-    .res{margin-top:12px;font-weight:800;color:#1d4ed8}
-    .chk{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:.86rem;color:#4b5563}
+    .subcard{background:#faf9f6;border:1px solid #e5e2dc;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px}
+    .subcard strong{color:#c96442;font-size:1.05rem;margin-top:auto}
+    label{display:block;font-weight:600;margin-top:10px;font-size:.9rem}
+    input,select,textarea{width:100%;padding:10px;margin-top:4px;border-radius:9px;border:1px solid #d6d3cd;background:#faf9f6;font:inherit}
+    .btn-s{margin-top:14px;background:#c96442;color:#fff;border:0;border-radius:9px;padding:10px 20px;font-weight:600;cursor:pointer}
+    .res{margin-top:10px;font-weight:700;color:#c96442}
+    .chk{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:.86rem;color:#57534e}
     .chk input{width:auto;margin:0}
-    footer{background:#ffffff;border-top:1px solid #d1d5db;padding:18px 20px;text-align:center;font-size:.82rem;color:#4b5563}
-    footer button{background:none;border:0;color:#1d4ed8;text-decoration:underline;cursor:pointer;margin:0 8px;font:inherit}
+    footer{background:#f3f1ec;border-top:1px solid #e5e2dc;padding:18px 20px;text-align:center;font-size:.82rem;color:#57534e}
+    footer button{background:none;border:0;color:#c96442;text-decoration:underline;cursor:pointer;margin:0 8px;font:inherit}
   </style>
 </head>
 <body>
   <header><nav><strong>${esc(title)}</strong><div><a href="#top">ראשי</a><a href="#contact">צור קשר</a></div></nav></header>
   <main id="top">
     <section class="hero"><h1>${esc(title)}</h1><p>${esc(req)}</p></section>
-    ${bodyPart}
+    ${innerSection}
     <section id="contact" class="box">
       <h2>צור קשר</h2>
       <form onsubmit="event.preventDefault();document.getElementById('done').textContent='הפנייה נשלחה.';">
@@ -980,7 +1115,7 @@
         <label>הודעה<textarea rows="3" required></textarea></label>
         <label class="chk"><input type="checkbox"><span>אישור קבלת עדכונים (לא חובה, חוק התקשורת)</span></label>
         <button type="submit" class="btn-s">שלח</button>
-        <p id="done" role="status" style="margin-top:8px;font-weight:700;color:#1d4ed8"></p>
+        <p id="done" role="status" style="margin-top:8px;font-weight:700;color:#c96442"></p>
       </form>
     </section>
   </main>
@@ -992,7 +1127,7 @@
       <button type="button" onclick="alert('ביטול עסקה: ניתן לבטל עסקה בתוך 14 ימים לפי חוק הגנת הצרכן.')">ביטול עסקה (14 יום)</button>
     </div>
   </footer>
-  <script>${scriptPart}<\/script>
+  <script>${extraScript}<\/script>
 </body>
 </html>`;
         }
@@ -1042,7 +1177,7 @@
 
           const q = c.messages[c.messages.length - 1]?.content || "";
           const wantsImg = /^(צור|תיצור|צייר|תצייר|תמונה\s+של|generate\s+image)/i.test(q);
-          const wantsSite = /בנה|תיבנה|צור|תיצור|תעצב|עצב|אתר|דף\s*נחיתה|מחשבון|חנות|html/i.test(q);
+          const wantsSite = /בנה|תיבנה|צור|תיצור|תעצב|עצב|תתחיל|אתר|דף\s*נחיתה|מחשבון|חנות|תורים|html/i.test(q);
 
           c.messages.push({ role: "assistant", content: wantsImg ? "מכין תמונה..." : wantsSite ? "בונה את האתר..." : "חושב..." });
           busy = true;
@@ -1052,7 +1187,7 @@
 
           try {
             if (wantsImg) {
-              const desc = q.replace(/^(צור|תיצור|צייר|תצייר)\s*(לי\s*)?(תמונה\s*(של\s*)?)?|תמונה\s+של/i, "").trim() || "modern design";
+              const desc = q.replace(/^(צור|תיצור|צייר|תצייר)\s*(לי\s*)?(תמונה\s*(של\s*)?)?|תמונה\s+של/i, "").trim() || "modern studio";
               let en = desc;
               try {
                 const tr = await callAI(
@@ -1085,9 +1220,9 @@
                     {
                       role: "system",
                       content:
-                        "Return ONLY a complete HTML5 document (<!DOCTYPE html>...</html>) in Hebrew RTL (lang='he' dir='rtl'), clean layout, no external scripts, and footer with הצהרת נגישות (ת\"י 5568), מדיניות פרטיות, and ביטול עסקה 14 יום."
+                        "Return ONLY a complete HTML5 document (<!DOCTYPE html>...</html>) in Hebrew RTL (lang='he' dir='rtl'), clean layout tailored specifically to the user's topic, no external scripts, and footer with הצהרת נגישות (ת\"י 5568), מדיניות פרטיות, and ביטול עסקה 14 יום."
                     },
-                    { role: "user", content: "Build a clean website for: " + q }
+                    { role: "user", content: "Build a website for: " + q }
                   ],
                   mCfg.engines
                 );
@@ -1097,13 +1232,13 @@
               store.siteHtml = html || buildSite(q);
               store.previewHidden = false;
               applyUi();
-              c.messages[c.messages.length - 1].content = "האתר מוכן ומוצג בחלונית התצוגה המקדימה.";
+              c.messages[c.messages.length - 1].content = "האתר נבנה והוצג בתצוגה המקדימה.";
               return;
             }
 
             const proj = store.projects.find((p) => p.id === c.projId);
             const sys = [
-              "אתה Vino AI, עוזר ברור ומועיל בעברית ובאנגלית.",
+              "אתה Vino AI, עוזר ברור, מועיל ומדויק בעברית ובאנגלית.",
               mCfg.hint,
               proj && proj.instructions ? "הוראות פרויקט: " + proj.instructions : "",
               store.memory ? "זיכרון: " + store.memory : ""
